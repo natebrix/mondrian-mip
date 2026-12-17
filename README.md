@@ -16,6 +16,8 @@ python validate.py
 
 The first command after installation searches counts 2 through 24. The second verifies the stored result, exercises the packing and rotation checks, reruns the successful model, and checks the assignment against every row of two larger MILPs. All solver inputs are generated locally.
 
+For an interactive view, run `python explore.py` and open [the local solver](http://127.0.0.1:3000). Select a seam or click a tile to inspect its height equation. The controls run the solver again with different piece counts or a smaller seam bound. The diagram always shows the stored benchmark, so it remains available even if a new run finds nothing.
+
 ## The idea
 
 A tile's horizontal interval determines its height once the area is fixed. At a vertical cut, **the heights of the tiles ending there must add up to the heights of the tiles starting there**. Tiles crossing the cut contribute equally on both sides and cancel.

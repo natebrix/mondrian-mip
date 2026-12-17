@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mondrian MIP · Rectangle explorer</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --ink:#142f37; --muted:#586972; --line:#ccd5d0; --paper:#f6f7f3;
+  --accent:#06685c; --end:#a6dcd5; --start:#efb67f; --panel:#fff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  background:var(--paper); color:var(--ink); font-size:16px; line-height:1.5;
+}
+* {box-sizing:border-box}
+body,h1,h2,p {margin:0}
+a {color:var(--accent); text-decoration-thickness:1px; text-underline-offset:3px}
+a:hover {color:var(--ink)}
+button,select {font:inherit; color:inherit; cursor:pointer}
+button, select, .link {border:1px solid var(--line); border-radius:7px; background:var(--panel); font-size:14px; padding:9px 12px; line-height:1.45}
+select {font-variant-numeric:tabular-nums; height:41px}
+select:hover,button:hover,.link:hover {border-color:var(--accent)}
+:focus-visible {outline:3px solid #3088c4; outline-offset:3px}
+.wrap {width:min(1090px,92%); margin:0 auto}
+header {border-bottom:1px solid var(--line)}
+.top,.brand,.links,.row,.marker,.inspect-title {display:flex; align-items:center}
+.top,.row,.inspect-title {justify-content:space-between; gap:12px}
+.top {height:68px}
+.brand {font-size:17px; font-weight:650; letter-spacing:-.35px; gap:11px}
+.links {gap:20px; font-size:14px; font-weight:500}
+.links a {text-decoration:none; color:var(--ink)}
+.links a:hover {text-decoration:underline}
+.intro {padding:30px 0 24px}
+h1 {font-family:Georgia,serif; font-size:clamp(32px,4.2vw,50px); line-height:1.12; font-weight:400; letter-spacing:-1.55px}
+.intro p {font-size:16px; margin-top:10px; color:var(--muted)}
+h2 {font-size:19px; letter-spacing:-.4px; font-weight:620}
+.layout {display:grid;grid-template-columns:minmax(0,1.62fr) minmax(335px,1fr); gap:clamp(22px,4vw,52px);align-items:start}
+.board {display:block;width:100%; height:auto; background:white}
+.board rect {stroke:var(--ink); fill:#fffef9; stroke-width:1.4; vector-effect:non-scaling-stroke}
+.board .tile {cursor:pointer}
+.board .tile:hover {fill:#d6e7ee}
+.board .ending {fill:var(--end)}
+.board .starting {fill:var(--start)}
+.board text {pointer-events:none; fill:var(--ink); font:500 360px Arial,sans-serif; text-anchor:middle; dominant-baseline:central}
+.board line {pointer-events:none; stroke:var(--ink); stroke-width:3.75;vector-effect:non-scaling-stroke}
+.board .rim {pointer-events:none;fill:none;stroke-width:3}
+.caption {font-size:13px; color:var(--muted); margin-top:12px; display:flex;justify-content:space-between;gap:12px; flex-wrap:wrap}
+.note {color:var(--muted);font-size:14px}
+.panel {border:1px solid var(--line);border-radius:13px;background:var(--panel); padding:22px}
+#seam {min-width:119px}
+#cutinfo {margin:11px 0 4px; color:var(--muted);font-size:14px}
+.balance {background:#edf5f1;border-radius:8px;text-align:center;padding:14px 6px;font-size:clamp(14px,1.42vw,17px);font-weight:600;letter-spacing:-.1px;font-variant-numeric:tabular-nums;margin:17px 0 0}
+.group {margin-top:16px}
+.marker {font-size:14px;font-weight:600;gap:9px;margin-bottom:4px}
+.marker::before {content:"";width:12px;height:12px;border:1px solid #567a78;border-radius:3px;background:var(--end)}
+.other::before {background:var(--start);border-color:#a76b3a}
+.piece {display:flex; align-items:center;justify-content:space-between;border-bottom:1px solid #e4e8e6;min-height:35px;font-size:14px; font-variant-numeric:tabular-nums}
+.piece span:first-child {color:var(--muted)}
+#metanote {font-size:13px;color:var(--muted);margin-top:14px}
+.run {margin:27px 0 14px}
+.run p {margin-top:4px}
+form {display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:16px}
+label {display:flex;flex:1;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:137px}
+label select {color:var(--ink)}
+#go {color:white;background:var(--accent);border-color:transparent;min-width:160px;height:41px;font-weight:600}
+#go:hover {background:#114c46}
+#go:disabled {opacity:.73;cursor:wait}
+#status {margin-top:17px;border-top:1px solid var(--line);padding-top:15px;font-size:15px;font-variant-numeric:tabular-nums}
+#score {font-weight:600}
+footer {font-size:14px;color:var(--muted); padding:0 0 40px}
+@media(max-width:875px){
+  .layout {grid-template-columns:minmax(0,1fr) minmax(290px,.88fr);gap:18px}
+  .panel {padding:16px}
+  .inspect-title {flex-wrap:wrap}
+  .piece {min-height:30px}
+  .balance {margin-top:12px}
+  .group {margin-top:12px}
+}
+@media(max-width:730px){
+  .wrap {width:min(94%,560px)}
+  .layout {grid-template-columns:minmax(0,1fr)}
+  .brand {font-size:15px;gap:7px}
+  .top {height:58px}
+  .links {gap:13px;font-size:13px}
+  .intro {padding:22px 0 18px}
+  .intro p {font-size:15px}
+  .caption {margin-top:8px; gap:5px 12px}
+  .run {margin-top:16px}
+  .panel {padding:15px}
+  #go {flex:1;min-width:140px}
+  .board text {font-size:430px}
+  .board rect {stroke-width:1}
+  .board line {stroke-width:2.8}
+  .board .rim {stroke-width:2}
+}
+@media(max-width:440px){ .board text {font-size:540px} }
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="brand"><svg width="32" height="28" viewBox="0 0 32 28" aria-hidden="true"><path fill="#a6dcd5" d="M1 1H13V18H1Z"/><path fill="#efb67f" d="M13 1H31V9H13Z"/><path stroke="#142f37" stroke-width="1.7" fill="none" d="M1 1H31V27H1ZM13 1V18M1 18H22V27M13 9H31M22 9V18"/></svg> Mondrian MIP</div>
+  <nav class="links"><a href="https://github.com/natebrix/mondrian-mip/blob/main/docs/model.md">Model</a><a href="https://github.com/natebrix/mondrian-mip">GitHub <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10L10 2M3 2H10V9" stroke="currentColor" fill="none" stroke-width="1.4"/></svg></a></nav>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <h1>24 rectangles of equal area</h1>
+    <p>Each tile covers 8,870,400 square units. All 48 side lengths are distinct.</p>
+  </div>
+  <section class="layout" aria-label="Verified 24-piece benchmark">
+    <div>
+      <svg id="drawing" class="board" role="img" aria-label="24-piece tiling. Select a vertical seam with the menu to compare tile heights."></svg>
+      <div class="caption"><span>16,128 × 13,200 &nbsp; · &nbsp; Verified benchmark</span><a href="examples/solution.csv" download>Coordinates CSV ↓</a></div>
+    </div>
+    <div class="panel">
+      <div class="inspect-title"><h2>Vertical seam</h2><select id="seam" aria-label="Horizontal coordinate of vertical seam"></select></div>
+      <p id="cutinfo">Tiles ending on the left and starting on the right must have the same total height.</p>
+      <div id="groups" aria-live="polite"></div>
+      <div id="metanote">The MIP assigns one binary variable to this combination of tile intervals.</div>
+    </div>
+  </section>
+  <section class="panel run">
+    <div class="row"><h2>Run the search</h2><a class="note" href="examples/run.json" download>Benchmark log ↓</a></div>
+    <p class="note">Generate candidate intervals, solve with HiGHS and cross-check each MIP decision with integer arithmetic.</p>
+    <form id="search">
+      <label>Piece counts<select id="counts"><option value="2,24">2 through 24</option><option value="2,23">2 through 23</option><option value="24,24">24 only</option><option value="2,16">2 through 16</option></select></label>
+      <label>Tiles meeting a seam<select id="degree"><option value="4">Up to 4</option><option value="3">Up to 3</option></select></label>
+      <button type="submit" id="go">Run search</button>
+    </form>
+    <div id="status" role="status"><div id="score">Loading the saved run…</div><p id="details" class="note"></p></div>
+  </section>
+  <footer>The search uses a bounded set of rational widths and cut positions. The global lower bound comes from the <a href="https://github.com/FreemanSlaughter/perfect-mondrian-rectangle/blob/main/minimality/README.md">published graph enumeration</a>.</footer>
+</main>
+<script>
+const get=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString("en-US");
+const sum=tiles=>tiles.reduce((s,t)=>s+t.h,0);
+const select=get("seam"), svg=get("drawing");
+function node(tag,attrs){
+  const element=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for (const [key,value] of Object.entries(attrs))element.setAttribute(key,value);
+  svg.append(element);
+  return element;
+}
+function html(tag,cls,text,parent){
+  const el=document.createElement(tag);
+  el.className=cls;
+  el.textContent=text;
+  parent.append(el);
+  return el;
+}
+function inspect(data){
+  const {width,height}=data;
+  svg.setAttribute("viewBox",[0,0,width,height].join(" "));
+  const tiles=data.tiles.map(([x,y,w,h],i)=>({id:i+1,x,y,w,h}));
+  const cuts=[...new Set(tiles.map(t=>t.x).filter(Boolean))].sort((a,b)=>a-b);
+  for(const x of cuts)select.add(new Option("x = "+fmt(x),x));
+  select.value=String(cuts.find(x=>tiles.filter(t=>t.x===x).length===3) || cuts[0]);
+  function draw(){
+    svg.replaceChildren();
+    const x=Number(select.value);
+    const left=tiles.filter(t=>t.x+t.w===x);
+    const right=tiles.filter(t=>t.x===x);
+    for (const t of tiles) {
+      const type=left.includes(t)?"ending":right.includes(t)?"starting":"plain";
+      const rect=node("rect",{x:t.x,y:t.y,width:t.w,height:t.h,class:"tile "+type});
+      const title=document.createElementNS(svg.namespaceURI,"title");
+      title.textContent="Tile "+t.id+" · "+fmt(t.w)+" × "+fmt(t.h);
+      rect.append(title);
+      rect.addEventListener("click",e=>{
+        const xx=t.x+t.w/2;
+        const point=svg.createSVGPoint();
+        point.x=e.clientX;point.y=e.clientY;
+        const click=point.matrixTransform(svg.getScreenCTM().inverse());
+        const useLeft=t.x && (t.x+t.w===width || click.x<xx);
+        select.value=String(useLeft?t.x:t.x+t.w);
+        draw();
+      });
+      node("text",{x:t.x+t.w/2,y:t.y+t.h/2}).textContent=t.id;
+    }
+    for (const t of left)node("line",{x1:x,x2:x,y1:t.y,y2:t.y+t.h});
+    node("rect",{x:0,y:0,width,height,class:"rim"});
+    const groups=get("groups");
+    groups.replaceChildren();
+    for (const [label,set,cls] of [["Ending at the seam",left,""],["Starting at the seam",right,"other"]]){
+      const box=html("div","group","",groups);
+      html("div","marker "+cls,label,box);
+      for (const tile of set){
+        const row=html("div","piece","",box);
+        html("span","","Tile "+tile.id,row);
+        html("span","","Height "+fmt(tile.h),row);
+      }
+    }
+    const expr=ts=>ts.map(t=>fmt(t.h)).join(" + ");
+    html("div","balance",expr(left)+" = "+expr(right),groups);
+    if(sum(left)!==sum(right))throw Error("Invalid height balance");
+  }
+  select.addEventListener("change",draw);
+  draw();
+}
+function show(data,stored=false){
+  const count=data.records.length;
+  const calls=data.records.reduce((s,row)=>s+row.mip_calls,0);
+  let outcome=data.result?"Verified "+data.result.tiles.length+" pieces on "+fmt(data.result.width)+" × "+fmt(data.result.height):
+              "No solution in this bounded search. The board above shows the benchmark.";
+  get("score").textContent=(stored?"Saved run · ":"")+outcome;
+  get("details").textContent=fmt(count)+" parameter pairs · "+fmt(calls)+" MIP calls · "+(stored?"Exact audit passed":data.seconds.toFixed(1)+" s · Exact audit passed");
+}
+const go=get("go");
+go.disabled=true;
+fetch("examples/run.json").then(r=>r.json()).then(data=>{
+  inspect(data.result);
+  show(data,true);
+  go.disabled=false;
+}).catch(()=>{ get("score").textContent="Could not load the benchmark."; });
+get("search").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const [first,last]=get("counts").value.split(",").map(Number);
+  const degree=Number(get("degree").value);
+  const controls=[go,get("counts"),get("degree")];
+  for (const c of controls)c.disabled=true;
+  const start=performance.now();
+  go.textContent="Searching…";
+  get("score").textContent="Checking "+(first===last?String(first):first+" through "+last)+" pieces";
+  function elapsed(){get("details").textContent="Solving and checking · "+((performance.now()-start)/1000).toFixed(1)+" s";}
+  elapsed();
+  const timer=setInterval(elapsed,300);
+  try{
+    const res=await fetch("solve",{method:"POST",headers:{"Content-Type":"application/json","X-Mondrian-Run":"1"},body:JSON.stringify({first,last,degree})});
+    const data=await res.json();
+    if(!res.ok)throw Error(data.error || "Search stopped");
+    show(data);
+  }catch(err){
+    get("score").textContent=err.message;
+    get("details").textContent="The search did not complete.";
+  }finally{
+    clearInterval(timer);
+    go.textContent="Run search";
+    for(const c of controls)c.disabled=false;
+  }
+});
+</script>
+</body>
+</html>
