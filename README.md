@@ -5,7 +5,7 @@
 | Question | Method | Result |
 |---|---|---|
 | Can a MILP find the layout? | [Balanced seam configurations and exact packing](docs/model.md#1-practical-search-by-projection) | [24 tiles](examples/solution.csv) on a 16,128 × 13,200 board |
-| How far does the line MILP get with exact preprocessing? | [Primitive boards, line patterns and strip thickness](lines/) | 2–17 excluded across all rational boards. [Boundary checks at 14–17](lines/boundary/) and [Boolean proofs at 12–13](certificate/residual.md) |
+| How far does the line MILP get with exact preprocessing? | [Primitive boards, line patterns and strip thickness](lines/) | 2–18 excluded across all rational boards. [Network flow at 18](lines/18/flow.md), [boundary checks at 14–17](lines/boundary/) and [Boolean proofs at 12–13](certificate/residual.md) |
 | Can all smaller counts be excluded? | [Seam graphs and modular arithmetic](proof/) | 2–23 excluded across 5,598,751 graphs and 132,374,065 boundary choices |
 | What about the original coordinate MILP? | [Symmetry, boundary sums and residue cuts](strengthening/) | Strengthened and tested on 24. The unrestricted solve at 23 remains open in this implementation. |
 
@@ -18,11 +18,15 @@ The lower-bound calculation uses no geometry from that example. It reproduces th
 The [line proof](lines/) gives a different way to exclude smaller counts without generating a catalogue of full layouts or planar graphs. It uses local residue calculations, including a classification of seven-edge projections. It assumes neither a fixed aspect ratio nor any property of the known solution. To replay the extension beyond the [checks through 13](lines/#reproduce), use GCC, Python 3.10+ and the root requirements.
 
 ```sh
-python lines/replay.py --mip
+python lines/replay.py --jobs 3 --mip
 python lines/board_audit.py --all
 ```
 
-Omit `--mip` for an integer-only replay. The second command counts the initial domains through 23. The final domain has 125,582,400 primitive board pairs up to transposition **before** shape and pattern filtering. It has yet to be searched exhaustively by this method.
+At 18, the census covered **1,066,008 boards**. After splitting on arithmetic choices and refining all large domains, 395,090 branches remained. The strip model places each label on one consecutive interval. It can be written as a unit-flow integer program. Searching its states with exact arithmetic excluded every branch. The [18-piece argument and counts](lines/18/) explain which parts were checked numerically and which used exact enumeration.
+
+Omit `--mip` for an integer-only replay. Use `--k 18` to rerun just that count. The optional SciPy checks include 103 small instances of an independently formulated time-indexed MILP at the strip stage. HiGHS does not solve the full 18-piece census. The first open count for this approach is [19](lines/19/).
+
+The board audit counts the initial domains through 23. The final domain has 125,582,400 primitive board pairs up to transposition **before** shape and pattern filtering. It has yet to be searched exhaustively by this method.
 
 ## Reproduce the construction
 

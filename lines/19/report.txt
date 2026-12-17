@@ -1,0 +1,43 @@
+17 2 71 12 60
+17 3 27 6 14
+17 5 10 3 3
+17 7 6 2 2
+17 11 3 1 1
+17 13 3 1 1
+17 17 2 1 1
+orbits 17 1035180 fixed 0 maxWH 44460928512000
+area divisors 4368 label capacity bound 1041
+18 2 94 15 238
+18 3 42 8 14
+18 5 10 3 3
+18 7 6 2 2
+18 11 3 1 1
+18 13 3 1 1
+18 17 1 0 1
+orbits 18 1066008 fixed 96 maxWH 188305108992000
+area divisors 5040 label capacity bound 1155
+18 raw of 1000 survived 892 p50 p90 p99 max 114 380 815 940 over1024 0
+18 post17 of 1000 survived 892 p50 p90 p99 max 114 380 815 940 over1024 0
+18 profiles of 1000 survived 462 p50 p90 p99 max 173 393 705 771 over1024 0
+18 11-exceptional of 1000 survived 343 p50 p90 p99 max 101 221 346 442 over1024 0
+19 2 93 14 238
+19 3 35 8 24
+19 5 10 3 3
+19 7 6 2 2
+   0 0 ((19,),)
+   0 1 ((5, 14), (12, 7))
+   0 2 ((5, 7, 7),)
+   1 0 ((7, 12), (14, 5))
+   1 1 ((7, 5, 7),)
+   2 0 ((7, 7, 5),)
+19 11 3 1 1
+19 13 3 1 1
+19 17 3 1 1
+19 19 2 1 1
+orbits 19 5273100 fixed 0 maxWH 30411275102208000
+area divisors 12960 label capacity bound 2752
+19 raw of 1000 survived 966 p50 p90 p99 max 221 789 1560 2057 over1024 50
+19 post17 of 1000 survived 464 p50 p90 p99 max 185 614 982 1239 over1024 4
+19 profiles of 1000 survived 271 p50 p90 p99 max 258 571 793 893 over1024 0
+19 11-exceptional of 1000 survived 212 p50 p90 p99 max 151 298 406 455 over1024 0
+seconds 3.123

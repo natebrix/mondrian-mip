@@ -180,6 +180,28 @@ void profiles() {
   }
 }
 
+#include "path.hpp"
+// The state network at 18 will query these same profiles repeatedly.
+// Delete profiles already impossible on the original branch, working on
+// the local copy. Earlier counts retain the original model exports.
+long long tested_sweeps = 0, row_paths = 0;
+void restrict_profiles(B pool) {
+  for (int l = 0; l < m; ++l) {
+    auto &s = S[l];
+    int lo[24], hi[24];
+    for (int i = 0; i <= s.a; ++i) {
+      lo[i] = pc(group[l][i] & forced);
+      hi[i] = pc(group[l][i] & pool);
+    }
+    auto incompatible = [&](const profile &q) {
+      for (int i = 0; i <= s.a; ++i)
+        if (q[i] < lo[i] || q[i] > hi[i])
+          return true;
+      return false;
+    };
+    s.Q.erase(remove_if(s.Q.begin(), s.Q.end(), incompatible), s.Q.end());
+  }
+}
 void process(const string &line) {
   istringstream in(line);
   int req = 0;
@@ -203,6 +225,8 @@ void process(const string &line) {
   forced = bit(req) - 1;
   profiles();
   B avail = bit(n) - 1, old;
+  if (k == 18)
+    restrict_profiles(avail);
   do {
     old = avail;
     if (!possible(avail))
@@ -225,6 +249,16 @@ void process(const string &line) {
     avail &= mask;
     if (!possible(avail))
       return;
+    if (k != 18)
+      continue;
+    peak = max(peak, ll(ls.size()));
+    if (!j)
+      ++tested_sweeps;
+    Sweep test{j ? X : Y, j ? W : H, j ? C : R};
+    if (!test.run(ls, avail))
+      return;
+    if (!j)
+      ++row_paths;
   }
   ++both;
   peak = max(peak, ll(rows.size() + cols.size()));
@@ -254,6 +288,9 @@ int main(int argc, char **argv) {
   }
   if (!branches || !cin.eof() || !cout.flush())
     throw logic_error("incomplete stream");
+  if (k == 18)
+    cerr << "sweeps " << tested_sweeps << " row paths " << row_paths
+         << " states " << states << endl;
   cerr << "k " << k << " branches " << branches << " domains " << domains
        << " both " << both << " weighted " << stable << " edge " << support
        << " open " << survivors << " peak " << peak << endl;

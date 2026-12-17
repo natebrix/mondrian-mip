@@ -29,3 +29,13 @@ __pycache__/
 /lines/17/test_exceptional
 /lines/17/verify17
 /lines/17/verify_small
+/lines/18/witness.txt
+/lines/18/test_exceptional
+/lines/18/audit_contraction
+/lines/18/test_projection
+/lines/18/verify18
+/lines/18/verify_small
+/lines/18/sweep_probe
+/lines/18/small
+/lines/18/large
+/lines/19/systems19.jsonl

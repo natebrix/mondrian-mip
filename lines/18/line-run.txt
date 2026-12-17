@@ -1,0 +1,40 @@
+Shard 0
+k 18 b 1066008 sampled 355336 peak 1153 tested 163556 early 59188 huge 8 visits 1046442 to7 362379 ok 130059 over 4 big 168 time 444.863
+Regular records
+sweeps 60629 row paths 0 states 117946368
+k 18 branches 130055 domains 123877 both 0 weighted 0 edge 0 open 0 peak 39366
+Oversized records
+Input cases 4 output 200 largest 84
+sweeps 47 row paths 0 states 11614
+k 18 branches 200 domains 191 both 0 weighted 0 edge 0 open 0 peak 1280
+
+Shard 1
+k 18 b 1066008 sampled 355336 peak 1153 tested 163433 early 58741 huge 2 visits 1036020 to7 358882 ok 137473 over 2 big 165 time 402.489
+Regular records
+sweeps 65852 row paths 0 states 128109067
+k 18 branches 137471 domains 130859 both 0 weighted 0 edge 0 open 0 peak 33606
+Oversized records
+Input cases 2 output 1 largest 58
+sweeps 0 row paths 0 states 0
+k 18 branches 1 domains 1 both 0 weighted 0 edge 0 open 0 peak 0
+
+Shard 2
+k 18 b 1066008 sampled 355336 peak 1154 tested 163912 early 59521 huge 177 visits 1030411 to7 355988 ok 125158 over 122 big 174 time 487.758
+Regular records
+sweeps 61086 row paths 0 states 134765770
+k 18 branches 125036 domains 119520 both 0 weighted 0 edge 0 open 0 peak 63197
+Oversized records
+Input cases 122 output 2327 largest 93
+sweeps 442 row paths 0 states 86992
+k 18 branches 2327 domains 2233 both 0 weighted 0 edge 0 open 0 peak 1340
+
+Second replay on each combined solver input
+Shard 0
+sweeps 60676 row paths 0 states 117957982
+k 18 branches 130255 domains 124068 both 0 weighted 0 edge 0 open 0 peak 39366
+Shard 1
+sweeps 65852 row paths 0 states 128109067
+k 18 branches 137472 domains 130860 both 0 weighted 0 edge 0 open 0 peak 33606
+Shard 2
+sweeps 61528 row paths 0 states 134852762
+k 18 branches 127363 domains 121753 both 0 weighted 0 edge 0 open 0 peak 63197
