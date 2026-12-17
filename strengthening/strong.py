@@ -13,15 +13,16 @@ from scipy.optimize import Bounds, LinearConstraint, milp
 from scipy.sparse import coo_matrix
 
 
-def build(k, bits=5, universal=False, witness=None, *, cuts=None):
+def build(k, bits=5, universal=False, witness=None, *, cuts=None, boundary_cuts=None):
     """Construct a digit MILP, optional assignment and exact decoder.
 
     The witness consists of integer (x,y,width,height) tuples on the F-grid.
     Its orientation is canonicalized before assigning values. Supplying it
     does not change any model coefficient, bound or variable type. Optional
     cuts(k,F,B,pairs,var,row,exact) adds non-spanning constraints.
+    boundary_cuts receives the same arguments followed by sides.
     """
-    if universal and cuts is not None:
+    if universal and (cuts is not None or boundary_cuts is not None):
         raise ValueError("Non-spanning cuts require minimum mode")
     assert k >= 2 and 1 <= bits <= 10
     F = factorial(k) if universal else k * factorial(k - 2)
@@ -201,6 +202,8 @@ def build(k, bits=5, universal=False, witness=None, *, cuts=None):
             row(corners, 1)
     if cuts is not None:
         cuts(k, F, B, pairs, var, row, exact)
+    if boundary_cuts is not None:
+        boundary_cuts(k, F, B, pairs, var, row, exact, sides)
 
     for (a, b, c, d), (e, f, g, h) in combinations(layout, 2):
         failures = [borrow(e, c), borrow(a, g), borrow(f, d), borrow(b, h)]
@@ -245,7 +248,14 @@ if __name__ == "__main__":
         action="store_true",
         help="Add the large-prime histograms in minimum mode",
     )
+    p.add_argument(
+        "--signed",
+        action="store_true",
+        help="Add signed large-prime histograms and wall incidence cuts",
+    )
     args = p.parse_args()
+    if args.signed and (args.universal or args.residue):
+        p.error("--signed requires minimum mode and replaces --residue")
     if args.universal and args.residue:
         p.error("--residue requires the nonspanning minimum mode")
     if not args.universal and args.k <= 10:
@@ -260,7 +270,12 @@ if __name__ == "__main__":
         from residue import add_cuts
 
         cuts = add_cuts
-    model, _, decode = build(args.k, universal=args.universal, cuts=cuts)
+    wall_cuts = None
+    if args.signed:
+        from signed import add_cuts as wall_cuts
+    model, _, decode = build(
+        args.k, universal=args.universal, cuts=cuts, boundary_cuts=wall_cuts
+    )
     A = model["constraints"].A
     print("k", args.k, "MILP rows,columns", A.shape, "nonzeros", A.nnz, flush=True)
     if args.seconds > 0:

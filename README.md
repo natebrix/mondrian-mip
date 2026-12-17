@@ -5,13 +5,24 @@
 | Question | Method | Result |
 |---|---|---|
 | Can a MILP find the layout? | [Balanced seam configurations and exact packing](docs/model.md#1-practical-search-by-projection) | [24 tiles](examples/solution.csv) on a 16,128 × 13,200 board |
-| How far can a conventional MILP get on the lower bound? | [Primitive boards, line patterns and strip thickness](lines/) | 2–13 excluded using integer preprocessing and 165 residual MILPs, with [exact cross-checks](certificate/residual.md) |
+| How far does the line MILP get with exact preprocessing? | [Primitive boards, line patterns and strip thickness](lines/) | 2–16 excluded across all rational boards. [Boundary checks at 14–16](lines/boundary/) and [Boolean proofs at 12–13](certificate/residual.md) |
 | Can all smaller counts be excluded? | [Seam graphs and modular arithmetic](proof/) | 2–23 excluded across 5,598,751 graphs and 132,374,065 boundary choices |
 | What about the original coordinate MILP? | [Symmetry, boundary sums and residue cuts](strengthening/) | Strengthened and tested on 24. The unrestricted solve at 23 remains open in this implementation. |
 
 The constructive MILP finds 24 nonsquare rectangles of area 8,870,400. It generates candidates without reading a layout or taking the board size as input. The known example informed its search bounds. The [coordinates](examples/solution.csv) reproduce [Freeman Slaughter's rectangular realization](https://github.com/FreemanSlaughter/perfect-mondrian-rectangle) of the [platers pattern](https://github.com/platers/mondrian-problem).
 
-The lower-bound calculation uses no geometry from that example. It reproduces the [published exclusion through 23](https://github.com/platers/mondrian-problem/blob/9d2c7c69972b861fa1f1e8fc67d01ccae348d052/perfect/search/Minimum.md) with a separate implementation of the same mathematical strategy. We formulate an integer program for each graph and eliminate every possible choice of the boundary edge using exact modular tests. This step relies on plantri and custom code. The full range has no standalone MILP proof certificate here. See [the proof, input hashes and replay instructions](proof/) and [the recorded results](proof/results.txt).
+The lower-bound calculation uses no geometry from that example. It reproduces the [published exclusion through 23](https://github.com/platers/mondrian-problem/blob/9d2c7c69972b861fa1f1e8fc67d01ccae348d052/perfect/search/Minimum.md) with a separate implementation of the same mathematical strategy. We formulate an integer program for each graph and eliminate every possible choice of the boundary edge using exact modular tests. This step relies on plantri and custom code. The separate line approach uses exact case splits and integer checks of MILP necessary conditions. A standalone MILP certificate through 23 remains open. See [the proof, input hashes and replay instructions](proof/) and [the recorded results](proof/results.txt).
+
+## Reproduce the line-based lower bound
+
+The [line proof](lines/) gives a different way to exclude smaller counts without generating a catalogue of full layouts or planar graphs. It uses local residue calculations, including a classification of seven-edge projections. It assumes neither a fixed aspect ratio nor any property of the known solution. To replay the extension beyond the [checks through 13](lines/#reproduce), use GCC, Python 3.10+ and the root requirements.
+
+```sh
+python lines/replay.py --mip
+python lines/board_audit.py --all
+```
+
+Omit `--mip` for an integer-only replay. The second command counts the initial domains through 23. The final domain has 125,582,400 primitive board pairs up to transposition **before** shape and pattern filtering. It has yet to be searched exhaustively by this method.
 
 ## Reproduce the construction
 
@@ -73,7 +84,7 @@ The exact traversal shares the candidate generator and packing check with the MI
 Additional experiments use the same Python environment.
 
 ```sh
-python strengthening/strong.py 23 --residue
+python strengthening/strong.py 23 --signed
 python strengthening/validate_digits.py --residue
 python -I certificate/line_certificate.py certificate/ten.json
 ```

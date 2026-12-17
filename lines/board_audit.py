@@ -36,14 +36,10 @@ def allowed(k, p, x, y):
     return bool(reachable[-1])
 
 
-filename = "line13-run.txt" if "--thirteen" in sys.argv else "line-run.txt"
-for line in Path(__file__).with_name(filename).read_text().splitlines():
-    if not line[0].isdigit():
-        continue
-    k, total = map(int, line.split()[:2])
+def count_boards(k):
     sizes = []
     squares = []
-    for p in [2, 3, 5, 7, 11, 13]:
+    for p in [2, 3, 5, 7, 11, 13, 17, 19, 23]:
         limit = val(factorial(k), p)
         pairs = [
             (x, y)
@@ -54,6 +50,20 @@ for line in Path(__file__).with_name(filename).read_text().splitlines():
         sizes.append(len(pairs))
         squares.append(sum(a == b for a, b in pairs))
     count = (prod(sizes) + prod(squares)) // 2
-    if count != total:
-        raise RuntimeError((k, count, total))
-    print(k, count)
+    return count
+
+
+if __name__ == "__main__":
+    if "--all" in sys.argv:
+        for k in range(2, 24):
+            print(k, count_boards(k))
+    else:
+        filename = "line13-run.txt" if "--thirteen" in sys.argv else "line-run.txt"
+        for line in Path(__file__).with_name(filename).read_text().splitlines():
+            if not line[0].isdigit():
+                continue
+            k, total = map(int, line.split()[:2])
+            count = count_boards(k)
+            if count != total:
+                raise RuntimeError((k, count, total))
+            print(k, count)

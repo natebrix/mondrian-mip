@@ -1,0 +1,8 @@
+1080 x 960, opposite pairs 138 + 52, survivors 0 + 0, joint 0, axis 1, 25 options, 275 variables, 158 rows, infeasible
+720 x 720, opposite pairs 51 + 51, survivors 1 + 1, joint 0, axis 0, 29 options, 319 variables, 146 rows, infeasible
+672 x 180, opposite pairs 0 + 82, survivors 0 + 82, joint 0, axis 1, 82 options, 883 variables, 172 rows, feasible on this axis, opposite axis has no option
+768 x 675, opposite pairs 0 + 27, survivors 0 + 0, joint 0, axis 1, 19 options, 213 variables, 136 rows, infeasible
+480 x 360, opposite pairs 49 + 39, survivors 0 + 0, joint 0, axis 0, 31 options, 337 variables, 132 rows, infeasible
+864 x 600, opposite pairs 0 + 2, survivors 0 + 0, joint 0, axis 1, 2 options, 93 variables, 116 rows, infeasible
+Exact check excluded 6 boards after testing 491 opposite pairs
+HiGHS excluded 5 boards, 1 excluded by the empty opposite axis

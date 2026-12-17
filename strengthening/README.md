@@ -8,6 +8,8 @@ The minimum-count search allows every rational rectangular canvas. Independent h
 python support.py
 python strong.py 23
 python strong.py 23 --residue
+python strong.py 23 --signed
+python test_signed.py --compare --reference ../examples/solution.csv
 python strong.py 11 --seconds 5
 python validate_digits.py --residue
 python test_residue.py ../examples/solution.csv
@@ -25,6 +27,9 @@ The exact presolver excludes counts 2–10. Its decisions are independent of HiG
 | [Original digit model](../complete.py) | 43,079 | 85,375 |
 | Boundary sums, corners, bounds and symmetry | 46,259 | 91,328 |
 | With the residue histograms | 48,357 | 91,705 |
+| With [signed residues and wall choices](SIGNED.md) | 57,934 | 95,089 |
+
+The `--signed` option replaces `--residue`. At 23 pieces the signed histogram counts for the active primes 13, 17 and 19 fall from 42,231, 181 and 22 to 3,109, 21 and 4 respectively. These counts measure local choices. The model also allows the case where every large prime is inactive. The 24-piece reference passes all 112,101 rows in the signed version.
 
 The enhanced model passed an integer check of all 108,571 constraints on the 24-tile example. The large-prime switches are inactive there. A second test exercised all 626 active orientation and histogram combinations at 23 and rejected an invalid example. Extra rows can increase runtime. These tests check validity on specific assignments and give no speedup guarantee.
 

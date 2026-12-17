@@ -1,0 +1,23 @@
+245 x 144, opposite pairs 19 + 17, survivors 0 + 0, joint 0, axis 1, 17 options, 176 variables, 113 rows, infeasible
+525 x 336, opposite pairs 26 + 1, survivors 0 + 0, joint 0, axis 1, 1 options, 70 variables, 122 rows, infeasible
+735 x 720, opposite pairs 36 + 30, survivors 0 + 0, joint 0, axis 0, 28 options, 340 variables, 177 rows, infeasible
+441 x 240, opposite pairs 30 + 15, survivors 0 + 0, joint 0, axis 1, 11 options, 145 variables, 126 rows, infeasible
+1323 x 400, opposite pairs 0 + 2, survivors 0 + 0, joint 0, axis 1, 2 options, 89 variables, 145 rows, infeasible
+945 x 560, opposite pairs 0 + 0, survivors 0 + 0, joint 0, no options after preprocessing
+735 x 480, opposite pairs 61 + 76, survivors 0 + 0, joint 0, axis 0, 58 options, 548 variables, 204 rows, infeasible
+441 x 160, opposite pairs 0 + 6, survivors 0 + 0, joint 0, axis 1, 6 options, 127 variables, 118 rows, infeasible
+315 x 224, opposite pairs 52 + 47, survivors 0 + 0, joint 0, axis 1, 46 options, 465 variables, 155 rows, infeasible
+588 x 300, opposite pairs 0 + 3, survivors 0 + 0, joint 0, axis 1, 3 options, 82 variables, 121 rows, infeasible
+420 x 420, opposite pairs 7 + 7, survivors 0 + 0, joint 0, axis 0, 7 options, 103 variables, 125 rows, infeasible
+420 x 252, opposite pairs 86 + 55, survivors 0 + 0, joint 0, axis 1, 53 options, 486 variables, 165 rows, infeasible
+560 x 315, opposite pairs 1 + 0, survivors 0 + 0, joint 0, axis 0, 1 options, 70 variables, 122 rows, infeasible
+240 x 147, opposite pairs 81 + 3, survivors 0 + 0, joint 0, axis 1, 3 options, 72 variables, 99 rows, infeasible
+336 x 315, opposite pairs 67 + 264, survivors 0 + 0, joint 0, axis 0, 56 options, 513 variables, 171 rows, infeasible
+1008 x 525, opposite pairs 7 + 24, survivors 0 + 0, joint 0, axis 0, 6 options, 111 variables, 149 rows, infeasible
+1120 x 945, opposite pairs 775 + 1413, survivors 0 + 0, joint 0, axis 0, 560 options, 4210 variables, 734 rows, infeasible
+672 x 525, opposite pairs 47 + 104, survivors 0 + 0, joint 0, axis 0, 41 options, 397 variables, 184 rows, infeasible
+672 x 315, opposite pairs 6 + 8, survivors 0 + 0, joint 0, axis 0, 6 options, 120 variables, 137 rows, infeasible
+480 x 441, opposite pairs 91 + 99, survivors 0 + 0, joint 0, axis 0, 77 options, 815 variables, 214 rows, infeasible
+1440 x 735, opposite pairs 23 + 49, survivors 0 + 0, joint 0, axis 0, 19 options, 252 variables, 196 rows, infeasible
+Exact check excluded 21 boards after testing 3638 opposite pairs
+HiGHS excluded 20 boards, 1 excluded by the empty opposite axis

@@ -1,18 +1,21 @@
 # An all-board lower bound from line patterns
 
-The two runs here exclude **2 through 13 pieces** over every rational rectangular board with equal-area tiles and distinct widths. This gives a lower bound of 14 without a catalogue of planar graphs. No board size, layout, or denominator cutoff comes from the known 24-piece solution. See the [additional restriction needed at 13](thirteen.md) and the [separate graph calculation through 23](../proof/).
+The line programs exclude **2 through 16 pieces** over all rational rectangular boards with equal-area tiles and distinct widths. That gives a lower bound of 17 without enumerating all planar seam graphs. No board size, layout or denominator cutoff comes from the known 24-piece solution. The [separate graph calculation](../proof/) covers the full range through 23.
 
-| Tiles | Primitive board candidates | Boards after filtering | Exact search | Sparse MILP | Boolean proofs |
-|---|---:|---:|---|---|---|
-| 2–11 | See [counts](line-run.txt) | 0 | Excluded in preprocessing | — | — |
-| 12 | 6,648 | 19 | 0 survivors | 19 infeasible | 19 checked |
-| 13 | 33,048 | 146 | 0 survivors | 146 infeasible | 146 checked |
+| Tiles | Primitive boards | Residual boards | Exact exclusion | Numerical check |
+|---|---:|---:|---|---|
+| 2–11 | [Counts](line-run.txt) | 0 | Preprocessing | — |
+| 12 | 6,648 | 19 | Line cover and [Boolean proofs](../certificate/residual.md) | 19 infeasible |
+| [13](thirteen.md) | 33,048 | 146 | Line cover and Boolean proofs | 146 infeasible |
+| [14](14/) | 43,614 | 21 | Line cover and boundary pairs | [21 infeasible](14/mip14-run.txt) |
+| [15](15/) | 210,608 | 55 | Boundary pairs | [55 infeasible](boundary/off15.txt) |
+| [16](16/) | 523,830 | 6 | Boundary pairs and line cover | [5 infeasible, 1 eliminated by its empty axis](boundary/off16.txt) |
 
-The three checks of the residual boards use different necessary conditions. All share the board and line generator. A timeout or numerical solver status alone cannot certify the lower bound.
+The residual columns count boards after progressively stronger filters, so they need not increase with the tile count. Each count assumes the exclusions below it. The model gives necessary conditions for a tiling. Integer enumeration and exact implications of the equations establish infeasibility. The numerical solves are comparisons. All checks share the initial board and line generators. The [boundary replay](boundary/) documents a solver presolve issue discovered using a feasible 24-piece control.
 
 ## Reproduce
 
-Run from this directory with Bash, GCC and Python 3.10 or later. The C++ program uses GCC's unsigned 128-bit integer extension. Only the MILP comparison requires SciPy.
+Run from this directory with Bash, GCC and Python 3.10 or later. The programs use GCC's unsigned 128-bit integer extension. Only the MILP comparison requires SciPy. First replay the base cases through 13.
 
 ```sh
 set -o pipefail
@@ -30,6 +33,16 @@ python board_audit.py --thirteen
 ```
 
 An unresolved board makes the integer search exit with an error. `--models` also emits the filtered instances before the final integer search, one JSON line per board. `board_audit.py` uses bottom-up reachability for each prime and counts transposition orbits to check the initial totals. [Proof replay](../certificate/residual.md) uses the Python standard library.
+
+For the extension through 16 use the [replay driver](replay.py), which verifies stream counts and digests and runs the second integer checker. Add `--mip` for compact numerical comparisons. The additional [full sparse MILP at 14](14/) is a separate optional run.
+
+```sh
+python replay.py
+python board_audit.py --all
+python test_corner.py
+```
+
+The board audit recomputes the initial candidate counts through 23. The last command tests [additional residue incidence cuts](corner.md) that can be used to separate invalid label sets. These experimental cuts are independent of the recorded exclusions.
 
 At 12, 3,370 of the 6,648 primitive boards have enough widths, 753 pass the prime-count test, 413 support initial line families and 19 survive line compatibility filtering. At 13 the corresponding [run](line13-run.txt) also applies the [prime 11 test](thirteen.md). See the sparse solver transcripts at [12](mip12-sparse.txt) and [13](mip13-sparse.txt).
 

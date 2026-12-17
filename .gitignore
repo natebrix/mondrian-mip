@@ -11,3 +11,11 @@ __pycache__/
 /proof/witness.txt
 /proof/graphs/
 /lines/line_bound
+/lines/14/line14
+/lines/15/line15
+/lines/*/census
+/lines/*/solver
+/lines/16/verify16
+/lines/boundary/edge_support
+/lines/**/models*.jsonl
+/lines/**/branches.txt
