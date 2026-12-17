@@ -1,0 +1,3 @@
+k 17 b 1035180 tested 121556 base 121556 early 66814 huge 2 visits 1040091 to7 636084 ok 84503 over 1 big 144 time 502.577
+k 17 b 1035180 tested 121704 base 121704 early 67191 huge 1 visits 1045150 to7 643332 ok 90874 over 1 big 142 time 488.357
+k 17 b 1035180 tested 121630 base 121630 early 67127 huge 1 visits 1043705 to7 638686 ok 88704 over 0 big 77 time 525.613

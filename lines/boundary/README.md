@@ -13,6 +13,7 @@ g++ -O3 -std=c++17 edge_support.cpp -o edge_support
 python3 -I edge_replay.py --k 14 < models14.jsonl
 python3 -I edge_replay.py --k 15 < models15.jsonl
 python3 -I edge_replay.py --k 16 < models16.jsonl
+python3 -I edge_replay.py --k 17 < models17.jsonl
 ```
 
 The exact replay needs C++17 and Python 3.10 or later. The optional optimizer uses SciPy 1.9 or later.
@@ -20,6 +21,7 @@ The exact replay needs C++17 and Python 3.10 or later. The optional optimizer us
 ```sh
 python3 edge_replay.py --k 15 --mip < models15.jsonl
 python3 edge_replay.py --k 16 --mip < models16.jsonl
+python3 edge_replay.py --k 17 --mip < models17.jsonl
 python3 edge_positive.py --mip < ../../examples/solution.csv
 ```
 
@@ -30,8 +32,9 @@ The replay checks the number of distinct boards, tile dimensions, line sums and 
 | 14 | 21 | 3,638 | 0 |
 | 15 | 55 | 93,960 | 0 |
 | 16 | 6 | 491 | 0 |
+| 17 | 31 | 51,882 | 0 |
 
-Recorded runs with optimizer presolve disabled are available for [14](off14.txt), [15](off15.txt) and [16](off16.txt).
+Recorded runs with optimizer presolve disabled are available for [14](off14.txt), [15](off15.txt) [16](off16.txt) and [17](off17.txt).
 
 ## The integer check
 
@@ -64,6 +67,8 @@ $$
 $$
 
 A real tiling supplies the variables by measuring its transverse strips. Inactive boundary options have zero thickness. HiGHS tests the axis with fewer nonempty options. When one axis has no option, the exact test already excludes the board. The other axis can still be feasible, as on 672 × 180 at 16 pieces.
+
+At 17, the MILP fixes an option to zero if its transverse patterns fail to cover the required labels or fewer than 17 available labels occur in their union. This follows from positive dimensions in the thickness equations. Two boards had no admissible pair on either axis. The remaining 29 MILPs were infeasible.
 
 ## Positive regression and solver caveat
 

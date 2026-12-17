@@ -1,6 +1,6 @@
 # An all-board lower bound from line patterns
 
-The line programs exclude **2 through 16 pieces** over all rational rectangular boards with equal-area tiles and distinct widths. That gives a lower bound of 17 without enumerating all planar seam graphs. No board size, layout or denominator cutoff comes from the known 24-piece solution. The [separate graph calculation](../proof/) covers the full range through 23.
+The line programs exclude **2 through 17 pieces** over all rational rectangular boards with equal-area tiles and distinct widths. That gives a lower bound of 18 without enumerating all planar seam graphs. No board size, layout or denominator cutoff comes from the known 24-piece solution. The [separate graph calculation](../proof/) covers the full range through 23.
 
 | Tiles | Primitive boards | Residual boards | Exact exclusion | Numerical check |
 |---|---:|---:|---|---|
@@ -10,6 +10,7 @@ The line programs exclude **2 through 16 pieces** over all rational rectangular 
 | [14](14/) | 43,614 | 21 | Line cover and boundary pairs | [21 infeasible](14/mip14-run.txt) |
 | [15](15/) | 210,608 | 55 | Boundary pairs | [55 infeasible](boundary/off15.txt) |
 | [16](16/) | 523,830 | 6 | Boundary pairs and line cover | [5 infeasible, 1 eliminated by its empty axis](boundary/off16.txt) |
+| [17](17/) | 1,035,180 | 31 | Boundary pairs and line cover | [29 infeasible, 2 eliminated by empty axes](boundary/off17.txt) |
 
 The residual columns count boards after progressively stronger filters, so they need not increase with the tile count. Each count assumes the exclusions below it. The model gives necessary conditions for a tiling. Integer enumeration and exact implications of the equations establish infeasibility. The numerical solves are comparisons. All checks share the initial board and line generators. The [boundary replay](boundary/) documents a solver presolve issue discovered using a feasible 24-piece control.
 
@@ -34,7 +35,7 @@ python board_audit.py --thirteen
 
 An unresolved board makes the integer search exit with an error. `--models` also emits the filtered instances before the final integer search, one JSON line per board. `board_audit.py` uses bottom-up reachability for each prime and counts transposition orbits to check the initial totals. [Proof replay](../certificate/residual.md) uses the Python standard library.
 
-For the extension through 16 use the [replay driver](replay.py), which verifies stream counts and digests and runs the second integer checker. Add `--mip` for compact numerical comparisons. The additional [full sparse MILP at 14](14/) is a separate optional run.
+For the extension through 17 use the [replay driver](replay.py), which verifies stream counts and digests and runs the second integer checker. Add `--mip` for compact numerical comparisons. The additional [full sparse MILP at 14](14/) is a separate optional run.
 
 ```sh
 python replay.py

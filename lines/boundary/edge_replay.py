@@ -1,4 +1,4 @@
-"""Independent integer replay of 14-, 15- and 16-tile model exports, plus an optional HiGHS MILP."""
+"""Independent integer replay of 14-, 15-, 16- and 17-tile model exports, plus an optional HiGHS MILP."""
 
 import argparse
 import json
@@ -83,6 +83,15 @@ def run(m, engine):
     return axes, joint == "1"
 
 
+def can_cover(option, k):
+    """Every required label must be covered, and k labels must be available."""
+    must, pool, _, columns = option
+    covered = 0
+    for pattern in columns:
+        covered |= pattern
+    return not (must & ~covered) and (pool & covered).bit_count() >= k
+
+
 def mip(m, axis, witness=None):
     from scipy.optimize import Bounds, LinearConstraint, milp
     from scipy.sparse import coo_matrix
@@ -118,6 +127,12 @@ def mip(m, axis, witness=None):
     used = variables(len(D))
     add([(i, 1) for i in used], k, k)
     choose = variables(len(options))
+    # A chosen option must supply every required label and at least k in
+    # total. Fixing these impossible binaries accelerates large 17-piece cases.
+    if k == 17:
+        for i, option in zip(choose, options):
+            if not can_cover(option, k):
+                ubs[i] = 0
     profile_selection = []
     add([(i, 1) for i in choose], 1, 1)
     for p, qs in m["profiles"].items():
@@ -192,14 +207,20 @@ def mip(m, axis, witness=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", type=Path, default=Path("./edge_support"))
-    parser.add_argument("--k", type=int, choices=(14, 15, 16), default=15)
+    parser.add_argument("--k", type=int, choices=(14, 15, 16, 17), default=15)
     parser.add_argument("--mip", action="store_true")
+    parser.add_argument("--expect", type=int, help="Required number of exported models")
     args = parser.parse_args()
+    expected = args.expect
+    if expected is None:
+        expected = {14: 21, 15: 55, 16: 6, 17: 31}[args.k]
     seen = set()
     num = solved = 0
     for line in sys.stdin:
         m = json.loads(line)
         key = m["W"], m["H"]
+        if args.k == 17:
+            key = (*key, tuple(m["widths"]))
         if m["k"] != args.k or key in seen:
             raise ValueError("Unexpected board")
         seen.add(key)
@@ -207,6 +228,8 @@ if __name__ == "__main__":
         if joint:
             raise RuntimeError(f"Unresolved board {key}")
         txt = f"{key[0]} x {key[1]}, opposite pairs {axes[0][2]} + {axes[1][2]}, survivors {axes[0][3]} + {axes[1][3]}, joint 0"
+        if args.k == 17:
+            txt += f", labels {len(key[2])}, record {len(seen)}"
         if args.mip:
             case = min(axes, key=lambda a: len(a[4]) or float("inf"))
             if case[4]:
@@ -226,10 +249,13 @@ if __name__ == "__main__":
 
         num += sum(a[2] for a in axes)
         print(txt, flush=True)
-    if len(seen) != {14: 21, 15: 55, 16: 6}[args.k]:
+    if not seen or (expected is not None and len(seen) != expected):
         raise ValueError("Incomplete model stream")
-    print(f"Exact check excluded {len(seen)} boards after testing {num} opposite pairs")
+    cases = "models" if args.k == 17 else "boards"
+    print(
+        f"Exact check excluded {len(seen)} {cases} after testing {num} opposite pairs"
+    )
     if args.mip:
         print(
-            f"HiGHS excluded {solved} boards, {len(seen) - solved} excluded by the empty opposite axis"
+            f"HiGHS excluded {solved} {cases}, {len(seen) - solved} excluded by the empty opposite axis"
         )

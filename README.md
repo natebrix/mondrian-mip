@@ -5,7 +5,7 @@
 | Question | Method | Result |
 |---|---|---|
 | Can a MILP find the layout? | [Balanced seam configurations and exact packing](docs/model.md#1-practical-search-by-projection) | [24 tiles](examples/solution.csv) on a 16,128 × 13,200 board |
-| How far does the line MILP get with exact preprocessing? | [Primitive boards, line patterns and strip thickness](lines/) | 2–16 excluded across all rational boards. [Boundary checks at 14–16](lines/boundary/) and [Boolean proofs at 12–13](certificate/residual.md) |
+| How far does the line MILP get with exact preprocessing? | [Primitive boards, line patterns and strip thickness](lines/) | 2–17 excluded across all rational boards. [Boundary checks at 14–17](lines/boundary/) and [Boolean proofs at 12–13](certificate/residual.md) |
 | Can all smaller counts be excluded? | [Seam graphs and modular arithmetic](proof/) | 2–23 excluded across 5,598,751 graphs and 132,374,065 boundary choices |
 | What about the original coordinate MILP? | [Symmetry, boundary sums and residue cuts](strengthening/) | Strengthened and tested on 24. The unrestricted solve at 23 remains open in this implementation. |
 

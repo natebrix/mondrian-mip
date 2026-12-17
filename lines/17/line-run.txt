@@ -1,0 +1,3 @@
+k 17 branches 84502 domains 77787 both 8847 weighted 11 edge 1 open 0 peak 19262
+k 17 branches 90873 domains 83502 both 8380 weighted 11 edge 0 open 0 peak 16932
+k 17 branches 88704 domains 81542 both 9013 weighted 9 edge 0 open 0 peak 16976

@@ -1,0 +1,3 @@
+850500 x 28288 from 144 labels, forced 4, emitted 0
+357000 x 28512 from 142 labels, forced 6, emitted 0
+Input cases 2 output 0 largest 0

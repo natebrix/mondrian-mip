@@ -19,3 +19,13 @@ __pycache__/
 /lines/boundary/edge_support
 /lines/**/models*.jsonl
 /lines/**/branches.txt
+/lines/*/refine
+/lines/*/cases
+/lines/*/cases.*
+/lines/*/*.cases
+/lines/*/replacements
+/lines/*/solver-input
+/lines/17/witness.txt
+/lines/17/test_exceptional
+/lines/17/verify17
+/lines/17/verify_small
