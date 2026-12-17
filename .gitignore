@@ -42,3 +42,4 @@ __pycache__/
 /barrier/barrier_sweep
 /barrier/lpeel
 /barrier/harvest_macro
+/barrier/harvest_rat_weights

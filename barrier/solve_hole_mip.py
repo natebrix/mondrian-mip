@@ -1,18 +1,23 @@
 """Solve harvested exact rational macro-floorplan holes by sparse 0-1 MILP.
 
-Requires Python 3.10+, NumPy, and SciPy >= 1.9. Pipe JSON lines from harvest_macro:
-    ./harvest_macro --mode general --min-k 24 --max-k 36 | python solve_hole_mip.py
-    ./harvest_macro --mode small   --min-k 24 --max-k 34 | python solve_hole_mip.py --peel
+Requires Python 3.10+, NumPy, and SciPy >= 1.9. Pipe JSON lines from either
+harvest_macro (integer weights) or harvest_rat_weights (rational hole weights):
+    ./harvest_macro --mode general --min-k 24 --max-k 36 | python3 solve_hole_mip.py
+    ./harvest_macro --mode small   --min-k 24 --max-k 34 | python3 solve_hole_mip.py --peel
+    ./harvest_rat_weights --q-max 4 --min-k 24 --max-k 26 \\
+      | python3 solve_hole_mip.py --peel --two-arms --workers 4 --max-norm-lcm 200 --limit 300
 
-Reconstructs exact 2D room rectangles from the planar face embedding and primal
-potentials, extracts connected multi-room holes, optionally peels alternating
-outer strips from free corners of hole arms, and solves each hole with a
+Reconstructs exact 2D room rectangles from the planar face embedding, primal
+potentials, and exact rational room areas w_e / q, extracts connected multi-room
+holes, optionally peels alternating unit-area strips from free corners of hole arms,
+ranks deduplicated holes by normalized coordinate LCM, and solves each hole with a
 generalized 5-nonzero signed-corner cancellation MILP in both orientations.
 """
 
 import argparse
 import csv
 import json
+import multiprocessing as mp
 import sys
 import time
 from collections import Counter, defaultdict
@@ -26,7 +31,7 @@ from scipy.optimize import Bounds, LinearConstraint, milp
 from scipy.sparse import coo_matrix
 
 
-def dual_rects(n, faces, edges, weights, qf):
+def dual_rects(n, faces, edges, weights, qf, q=1):
     """Recover exact 2D rectangles on the 1 x k board from primal potentials and faces."""
     left_face = {}
     for fi, f in enumerate(faces):
@@ -48,7 +53,7 @@ def dual_rects(n, faces, edges, weights, qf):
         f_r = left_face.get((v, u))
         if f_l is None or f_r is None:
             return None
-        h = F(w, 1) / (qf[v] - qf[u])
+        h = F(w, q) / (qf[v] - qf[u])
         dual_adj[f_r].append((f_l, h))
         dual_adj[f_l].append((f_r, -h))
         edge_faces.append((u, v, f_r, f_l, h))
@@ -69,7 +74,7 @@ def dual_rects(n, faces, edges, weights, qf):
         y = [-val for val in y]
     ymin = min(y)
     y = [val - ymin for val in y]
-    if max(y) != sum(weights):
+    if max(y) != F(sum(weights), q):
         return None
     rects = []
     for u, v, f_r, f_l, h in edge_faces:
@@ -104,68 +109,135 @@ def is_connected(hole):
     return len(vis) == len(hole)
 
 
-def peel_arm_variants(hole, fixed, min_r, max_r):
+def peel_one_arm(hole, fixed, idx, cur_r, min_r, max_den=600):
+    """Peel alternating V/H unit-area strips from free corners of hole[idx]."""
+    a, b, c, d = hole[idx]
+    if (c - a) * (d - b) <= 1:
+        return
+    others = [hole[j] for j in range(len(hole)) if j != idx]
+    free_l = not any(r[2] == a and min(r[3], d) > max(r[1], b) for r in others)
+    free_r = not any(r[0] == c and min(r[3], d) > max(r[1], b) for r in others)
+    free_b = not any(r[3] == b and min(r[2], c) > max(r[0], a) for r in others)
+    free_t = not any(r[1] == d and min(r[2], c) > max(r[0], a) for r in others)
+    corners = []
+    if free_l and free_t:
+        corners.append(("L", "T"))
+    if free_l and free_b:
+        corners.append(("L", "B"))
+    if free_r and free_t:
+        corners.append(("R", "T"))
+    if free_r and free_b:
+        corners.append(("R", "B"))
+    used0 = {r[2] - r[0] for r in fixed}
+    for hs, vs in corners:
+        for start_v in (True, False):
+            ca, cb, cc, cd = a, b, c, d
+            cur_used = set(used0)
+            peeled = list(fixed)
+            r_now = cur_r
+            step = 0
+            while (cc - ca) * (cd - cb) > 1 and r_now > min_r:
+                do_v = (step % 2 == 0) == start_v
+                step += 1
+                if do_v:
+                    w = F(1, 1) / (cd - cb)
+                    if w in cur_used or w >= cc - ca or (max_den and w.denominator > max_den):
+                        break
+                    if hs == "L":
+                        tile = (ca, cb, ca + w, cd)
+                        ca = ca + w
+                    else:
+                        tile = (cc - w, cb, cc, cd)
+                        cc = cc - w
+                else:
+                    w = cc - ca
+                    h = F(1, 1) / w
+                    if w in cur_used or h >= cd - cb or (max_den and h.denominator > max_den):
+                        break
+                    if vs == "T":
+                        tile = (ca, cd - h, cc, cd)
+                        cd = cd - h
+                    else:
+                        tile = (ca, cb, cc, cb + h)
+                        cb = cb + h
+                if max_den and max(ca.denominator, cb.denominator, cc.denominator, cd.denominator) > max_den:
+                    break
+                cur_used.add(tile[2] - tile[0])
+                peeled.append(tile)
+                r_now -= 1
+                nhole = others + [(ca, cb, cc, cd)]
+                if is_connected(nhole):
+                    yield nhole, list(peeled), r_now
+
+
+def peel_arm_variants(hole, fixed, min_r, max_r, two_arms=False, max_den=600):
     """Peel alternating H/V unit-area strips from free corners of hole arms."""
-    total_r = int(sum((c - a) * (d - b) for a, b, c, d in hole))
-    used0 = {c - a for a, b, c, d in fixed}
+    total_r_f = sum((c - a) * (d - b) for a, b, c, d in hole)
+    if total_r_f.denominator != 1:
+        return
+    total_r = int(total_r_f)
     if min_r <= total_r <= max_r:
         yield hole, fixed, total_r
-    areas = [(int((c - a) * (d - b)), i) for i, (a, b, c, d) in enumerate(hole)]
-    areas.sort(reverse=True)
+    areas = sorted(
+        [((c - a) * (d - b), i) for i, (a, b, c, d) in enumerate(hole)],
+        reverse=True,
+    )
     for arm_area, idx in areas[:2]:
-        if arm_area < 3:
+        if arm_area <= 1:
             continue
-        a, b, c, d = hole[idx]
-        others = [hole[j] for j in range(len(hole)) if j != idx]
-        free_l = not any(r[2] == a and min(r[3], d) > max(r[1], b) for r in others)
-        free_r = not any(r[0] == c and min(r[3], d) > max(r[1], b) for r in others)
-        free_b = not any(r[3] == b and min(r[2], c) > max(r[0], a) for r in others)
-        free_t = not any(r[1] == d and min(r[2], c) > max(r[0], a) for r in others)
-        corners = []
-        if free_l and free_t:
-            corners.append(("L", "T"))
-        if free_l and free_b:
-            corners.append(("L", "B"))
-        if free_r and free_t:
-            corners.append(("R", "T"))
-        if free_r and free_b:
-            corners.append(("R", "B"))
-        for hs, vs in corners:
-            for start_v in (True, False):
-                ca, cb, cc, cd = a, b, c, d
-                cur_used = set(used0)
-                peeled = list(fixed)
-                cur_r = total_r
-                for step in range(arm_area - 1):
-                    do_v = (step % 2 == 0) == start_v
-                    if do_v:
-                        w = F(1, 1) / (cd - cb)
-                        if w in cur_used or w >= cc - ca:
-                            break
-                        if hs == "L":
-                            tile = (ca, cb, ca + w, cd)
-                            ca = ca + w
-                        else:
-                            tile = (cc - w, cb, cc, cd)
-                            cc = cc - w
-                    else:
-                        w = cc - ca
-                        h = F(1, 1) / w
-                        if w in cur_used or h >= cd - cb:
-                            break
-                        if vs == "T":
-                            tile = (ca, cd - h, cc, cd)
-                            cd = cd - h
-                        else:
-                            tile = (ca, cb, cc, cb + h)
-                            cb = cb + h
-                    cur_used.add(tile[2] - tile[0])
-                    peeled.append(tile)
-                    cur_r -= 1
-                    if min_r <= cur_r <= max_r:
-                        nhole = others + [(ca, cb, cc, cd)]
-                        if is_connected(nhole):
-                            yield nhole, list(peeled), cur_r
+        for nhole, nfixed, nr in peel_one_arm(
+            hole, fixed, idx, total_r, min_r, max_den=max_den
+        ):
+            if min_r <= nr <= max_r:
+                yield nhole, nfixed, nr
+            elif two_arms and max_r < nr <= max_r + 5:
+                rem_areas = sorted(
+                    [((c - a) * (d - b), j) for j, (a, b, c, d) in enumerate(nhole[:-1])],
+                    reverse=True,
+                )
+                if rem_areas and rem_areas[0][0] > 1:
+                    for nh2, nf2, nr2 in peel_one_arm(
+                        nhole, nfixed, rem_areas[0][1], nr, min_r, max_den=max_den
+                    ):
+                        if min_r <= nr2 <= max_r:
+                            yield nh2, nf2, nr2
+
+
+def best_norm_anchor(hole_rects):
+    """Pick y_anchor among hole y-levels minimizing normalized hole coordinate LCM."""
+    xmin = min(r[0] for r in hole_rects)
+    xmax = max(r[2] for r in hole_rects)
+    W = xmax - xmin
+    raw_ys = sorted({v for a, b, c, d in hole_rects for v in (b, d)})
+    best = None
+    for y_anchor in raw_ys:
+        norm_hole = [
+            ((a - xmin) / W, (b - y_anchor) * W, (c - xmin) / W, (d - y_anchor) * W)
+            for a, b, c, d in hole_rects
+        ]
+        xs = {v for a, b, c, d in norm_hole for v in (a, c)}
+        ys = {v for a, b, c, d in norm_hole for v in (b, d)}
+        lx = lcm(*(v.denominator for v in xs))
+        ly = lcm(*(v.denominator for v in ys))
+        key = (lcm(lx, ly), max(lx, ly))
+        if best is None or key < best[0]:
+            best = (key, xmin, W, y_anchor, norm_hole)
+    return best
+
+
+def canon_hole_key(k, hole_rects, fixed_widths):
+    """Canonical signature modulo horizontal and vertical board reflections."""
+    fw = tuple(sorted(fixed_widths))
+    sigs = []
+    for fx in (False, True):
+        for fy in (False, True):
+            pts = []
+            for a, b, c, d in hole_rects:
+                na, nc = (1 - c, 1 - a) if fx else (a, c)
+                nb, nd = (k - d, k - b) if fy else (b, d)
+                pts.append((na, nb, nc, nd))
+            sigs.append(tuple(sorted(pts)))
+    return (k, min(sigs), fw)
 
 
 def rect_inside_hole(a, b, c, d, hole_rects, xs, ys):
@@ -187,17 +259,8 @@ def rect_inside_hole(a, b, c, d, hole_rects, xs, ys):
 def solve_hole_one_orient(
     hole_rects, fixed_widths, r_tiles, dx=11, dy=5, max_cols=25000, time_limit=1.0
 ):
-    """5-nonzero signed-corner cancellation MILP on a Farey grid anchored at an internal step."""
-    xmin = min(r[0] for r in hole_rects)
-    xmax = max(r[2] for r in hole_rects)
-    ymin = min(r[1] for r in hole_rects)
-    W = xmax - xmin
-    raw_ys = sorted({v for a, b, c, d in hole_rects for v in (b, d)})
-    y_anchor = raw_ys[1] if len(raw_ys) >= 3 else ymin
-    norm_hole = [
-        ((a - xmin) / W, (b - y_anchor) * W, (c - xmin) / W, (d - y_anchor) * W)
-        for a, b, c, d in hole_rects
-    ]
+    """5-nonzero signed-corner cancellation MILP on a Farey grid anchored optimally."""
+    _, xmin, W, y_anchor, norm_hole = best_norm_anchor(hole_rects)
     h_xs = sorted({v for a, b, c, d in norm_hole for v in (a, c)})
     h_ys = sorted({v for a, b, c, d in norm_hole for v in (b, d)})
     y_lo, y_hi = h_ys[0], h_ys[-1]
@@ -310,8 +373,32 @@ def verify_and_scale(k, tiles):
                 return W, H, sorted(P, key=lambda r: (r[1], r[0]))
 
 
+def _solve_pair(task):
+    meta, nhole, nfixed, nr, dx, dy, max_cols, seconds = task
+    fw = [c - a for a, b, c, d in nfixed]
+    fh = [d - b for a, b, c, d in nfixed]
+    chosen, nc1 = solve_hole_one_orient(nhole, fw, nr, dx, dy, max_cols, seconds)
+    if chosen is not None:
+        return (meta, nfixed + chosen, nc1, 0, False)
+    nhole_t = [(b, a, d, c) for a, b, c, d in nhole]
+    chosen_t, nc2 = solve_hole_one_orient(nhole_t, fh, nr, dx, dy, max_cols, seconds)
+    if chosen_t is not None:
+        chosen = [(b, a, d, c) for a, b, c, d in chosen_t]
+        return (meta, nfixed + chosen, nc1, nc2, True)
+    return (meta, None, nc1, nc2, False)
+
+
+def _save_csv(path, P):
+    with path.open("w", newline="", encoding="utf-8") as out:
+        writer = csv.writer(out)
+        writer.writerow(["id", "x", "y", "width", "height"])
+        for i, (a, b, c, d) in enumerate(P, 1):
+            writer.writerow([i, a, b, c - a, d - b])
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--input", type=Path, help="Read JSONL from file instead of stdin")
     p.add_argument("--dx", type=int, default=11)
     p.add_argument("--dy", type=int, default=5)
     p.add_argument("--min-r", type=int, default=7)
@@ -319,92 +406,144 @@ def main():
     p.add_argument("--max-cols", type=int, default=25000)
     p.add_argument("--seconds", type=float, default=1.0)
     p.add_argument("--peel", action="store_true", help="Peel alternating outer arm strips")
+    p.add_argument("--two-arms", action="store_true", help="Allow sequential 2-arm peeling")
+    p.add_argument("--max-raw-lcm", type=int, default=0, help="Filter input macro LCM (0 = off)")
+    p.add_argument("--max-peel-den", type=int, default=600, help="Denominator bound while peeling")
+    p.add_argument("--max-norm-lcm", type=int, default=0, help="Filter normalized hole LCM (0 = off)")
+    p.add_argument("--workers", type=int, default=1, help="Parallel worker processes")
     p.add_argument("--limit", type=int, default=0, help="Stop after N unique holes (0 = all)")
     p.add_argument("--csv", type=Path, help="Save a verified solution if found")
     args = p.parse_args()
 
     t0 = time.perf_counter()
+    seen_raw = set()
     seen = set()
+    candidates = []
+    recs_read = 0
+
+    stream = args.input.open(encoding="utf-8") if args.input else sys.stdin
+    try:
+        for line in stream:
+            if not line.strip():
+                continue
+            recs_read += 1
+            rec = json.loads(line)
+            if args.max_raw_lcm and rec.get("lcm", 0) > args.max_raw_lcm:
+                continue
+            M, n, k = rec["M"], rec["n"], rec["k"]
+            q = rec.get("q", 1)
+            edges = [tuple(e) for e in rec["edges"]]
+            faces = rec["faces"]
+            w = rec["w"]
+            qf = [F(s) for s in rec["x"]]
+            rects = dual_rects(n, faces, edges, w, qf, q=q)
+            if rects is None:
+                continue
+            if "hole_idx" in rec:
+                hset = set(rec["hole_idx"])
+            else:
+                hset = {i for i in range(M) if w[i] != q}
+            fixed = [rects[i] for i in range(M) if i not in hset]
+            hole = [rects[i] for i in range(M) if i in hset]
+            if not is_connected(hole):
+                continue
+            raw_key = canon_hole_key(k, hole, [c - a for a, b, c, d in fixed])
+            if raw_key in seen_raw:
+                continue
+            seen_raw.add(raw_key)
+
+            if args.peel:
+                variants = peel_arm_variants(
+                    hole,
+                    fixed,
+                    args.min_r,
+                    args.max_r,
+                    two_arms=args.two_arms,
+                    max_den=args.max_peel_den,
+                )
+            else:
+                total_r_f = sum((c - a) * (d - b) for a, b, c, d in hole)
+                variants = (
+                    [(hole, fixed, int(total_r_f))]
+                    if total_r_f.denominator == 1
+                    else []
+                )
+
+            for nhole, nfixed, nr in variants:
+                if not (args.min_r <= nr <= args.max_r):
+                    continue
+                fw = [c - a for a, b, c, d in nfixed]
+                key = canon_hole_key(k, nhole, fw)
+                if key in seen:
+                    continue
+                seen.add(key)
+                b1 = best_norm_anchor(nhole)[0][0]
+                b2 = best_norm_anchor([(b, a, d, c) for a, b, c, d in nhole])[0][0]
+                score = min(b1, b2)
+                if args.max_norm_lcm and score > args.max_norm_lcm:
+                    continue
+                meta = (str(rec.get("name", M)), M, k, q, nr, score)
+                candidates.append((score, nr, k, meta, nhole, nfixed, nr))
+    finally:
+        if args.input:
+            stream.close()
+
+    candidates.sort(key=lambda t: (t[0], t[1], t[2]))
+    if args.limit and len(candidates) > args.limit:
+        candidates = candidates[: args.limit]
+
+    print(
+        f"Prepared {recs_read} macros -> {len(seen)} unique holes -> "
+        f"solving {len(candidates)} on {args.workers} worker(s) "
+        f"(prep {time.perf_counter() - t0:.2f} s)",
+        flush=True,
+    )
+    if not candidates:
+        return
+
+    tasks = [
+        (c[3], c[4], c[5], c[6], args.dx, args.dy, args.max_cols, args.seconds)
+        for c in candidates
+    ]
+
     holes_tested = 0
     mips_run = 0
 
-    for line in sys.stdin:
-        if not line.strip():
-            continue
-        rec = json.loads(line)
-        M, n, k = rec["M"], rec["n"], rec["k"]
-        edges = [tuple(e) for e in rec["edges"]]
-        faces = rec["faces"]
-        w = rec["w"]
-        qf = [F(s) for s in rec["x"]]
-        rects = dual_rects(n, faces, edges, w, qf)
-        if rects is None:
-            continue
-        fixed = [rects[i] for i in range(M) if w[i] == 1]
-        hole = [rects[i] for i in range(M) if w[i] > 1]
-        if not is_connected(hole):
-            continue
-
-        variants = (
-            peel_arm_variants(hole, fixed, args.min_r, args.max_r)
-            if args.peel
-            else [(hole, fixed, sum(w[i] for i in range(M) if w[i] > 1))]
-        )
-        for nhole, nfixed, nr in variants:
-            if not (args.min_r <= nr <= args.max_r):
-                continue
-            sig = (k, tuple(sorted(nhole)))
-            if sig in seen:
-                continue
-            seen.add(sig)
-            holes_tested += 1
-            fw = [c - a for a, b, c, d in nfixed]
-            fh = [d - b for a, b, c, d in nfixed]
-            chosen, nc1 = solve_hole_one_orient(
-                nhole, fw, nr, args.dx, args.dy, args.max_cols, args.seconds
-            )
-            mips_run += 1
-            if chosen is not None:
-                W, H, P = verify_and_scale(k, nfixed + chosen)
-                print(
-                    f"FOUND {k} pieces on {W} x {H} (macro={rec.get('name', M)}, r={nr}, cols={nc1})"
-                )
-                if args.csv:
-                    with args.csv.open("w", newline="", encoding="utf-8") as out:
-                        writer = csv.writer(out)
-                        writer.writerow(["id", "x", "y", "width", "height"])
-                        for i, (a, b, c, d) in enumerate(P, 1):
-                            writer.writerow([i, a, b, c - a, d - b])
-                return
-            nhole_t = [(b, a, d, c) for a, b, c, d in nhole]
-            chosen_t, nc2 = solve_hole_one_orient(
-                nhole_t, fh, nr, args.dx, args.dy, args.max_cols, args.seconds
-            )
-            mips_run += 1
-            if chosen_t is not None:
-                chosen = [(b, a, d, c) for a, b, c, d in chosen_t]
-                W, H, P = verify_and_scale(k, nfixed + chosen)
-                print(
-                    f"FOUND {k} pieces on {W} x {H} (macro={rec.get('name', M)}, r={nr}, cols={nc2}, transposed)"
-                )
-                if args.csv:
-                    with args.csv.open("w", newline="", encoding="utf-8") as out:
-                        writer = csv.writer(out)
-                        writer.writerow(["id", "x", "y", "width", "height"])
-                        for i, (a, b, c, d) in enumerate(P, 1):
-                            writer.writerow([i, a, b, c - a, d - b])
-                return
+    def handle(res):
+        nonlocal holes_tested, mips_run
+        meta, tiles, nc1, nc2, transp = res
+        name, M, k, q, nr, score = meta
+        holes_tested += 1
+        mips_run += 1 if (tiles is not None and not transp) else 2
+        if tiles is not None:
+            W, H, P = verify_and_scale(k, tiles)
             print(
-                f"#{holes_tested:3d} {rec.get('name', M):10s} k={k:2d} r={nr:2d} "
+                f"FOUND {k} pieces on {W} x {H} (macro={name}, q={q}, r={nr}, "
+                f"nlcm={score}, cols=({nc1},{nc2}), transposed={transp})",
+                flush=True,
+            )
+            if args.csv:
+                _save_csv(args.csv, P)
+            return True
+        if holes_tested <= 25 or holes_tested % 25 == 0 or holes_tested == len(tasks):
+            print(
+                f"#{holes_tested:3d} {name:12s} k={k:2d} q={q} r={nr:2d} nlcm={score:3d} "
                 f"cols=({nc1:5d},{nc2:5d}) infeasible",
                 flush=True,
             )
-            if args.limit and holes_tested >= args.limit:
-                print(
-                    f"Done: {holes_tested} unique holes ({mips_run} MILPs) in "
-                    f"{time.perf_counter() - t0:.2f} s"
-                )
+        return False
+
+    if args.workers <= 1:
+        for task in tasks:
+            if handle(_solve_pair(task)):
                 return
+    else:
+        with mp.Pool(processes=args.workers) as pool:
+            for res in pool.imap_unordered(_solve_pair, tasks):
+                if handle(res):
+                    pool.terminate()
+                    return
+
     print(
         f"Done: {holes_tested} unique holes ({mips_run} MILPs) in "
         f"{time.perf_counter() - t0:.2f} s"

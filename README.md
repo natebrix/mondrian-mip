@@ -5,10 +5,11 @@
 | Question | Method | Result |
 |---|---|---|
 | Can a MILP find the layout? | [Balanced seam configurations and exact packing](docs/model.md#1-practical-search-by-projection) | [24 tiles](examples/solution.csv) on a 16,128 × 13,200 board |
+| Can a MILP recover it without the tuned `v` / `cut_factor` bounds? | [Global top-$\tau(A)$ divisor ranking and unrestricted wall-seam MILP](blind_search.py) | Recovers the 24-tile layout blindly from $k=19$ upward (rank #15 of $A \le 5 \times 10^6$ by $\tau(A)$; 2.44 s on `16128 × 6600`) |
 | How far does the line MILP get with exact preprocessing? | [Primitive boards, line patterns and strip thickness](lines/) | 2–18 excluded across all rational boards. [Network flow at 18](lines/18/flow.md), [boundary checks at 14–17](lines/boundary/) and [Boolean proofs at 12–13](certificate/residual.md) |
 | Can all smaller counts be excluded? | [Seam graphs and modular arithmetic](proof/) | 2–23 excluded across 5,598,751 graphs and 132,374,065 boundary choices |
 | What about the original coordinate MILP? | [Symmetry, boundary sums and residue cuts](strengthening/) | Strengthened and tested on 24. The unrestricted solve at 23 remains open in this implementation. |
-| Can convex barrier topology search discover layouts blindly? | [Log-barrier topology sweeps and weighted macro harvesting](barrier/) | Real distinct-width solution at $k=9$; flat unweighted rationality landscape; weighted macros harvest rational holes |
+| Can convex barrier topology search discover layouts blindly? | [Log-barrier topology sweeps and rational-weight macro harvesting](barrier/) | Real distinct-width solution at $k=9$; flat unweighted rationality landscape; 31.7M rational-weight solves harvest 9,608 macros (0 MILP completions) |
 
 The constructive MILP finds 24 nonsquare rectangles of area 8,870,400. It generates candidates without reading a layout or taking the board size as input. The known example informed its search bounds. The [coordinates](examples/solution.csv) reproduce [Freeman Slaughter's rectangular realization](https://github.com/FreemanSlaughter/perfect-mondrian-rectangle) of the [platers pattern](https://github.com/platers/mondrian-problem).
 
@@ -82,6 +83,7 @@ The exact traversal shares the candidate generator and packing check with the MI
 | `python search.py --max-k 23 --audit` | Repeat the restricted search below the known optimum. |
 | `python search.py --min-k 24 --max-k 24 --audit` | Run just the 24-piece search. |
 | `python search.py --help` | Change the denominator, coordinate and seam bounds. |
+| `python blind_search.py --min-k 19 --max-k 28 --csv blind.csv` | Blind divisor-rich MILP search without `v`, `factorial(k//2)`, `width_factor`, or `cut_factor` (sieves top $\tau(A)$ across all $A \le 5 \times 10^6$). |
 | `python frame.py --csv frame.csv` | Try a different MIP that completes a partially tiled board by signed corner cancellation. |
 | `python complete.py 23` | Build the all-board model for the first feasible count and report its size. |
 | `python complete.py 5 --universal --seconds 10` | Try the larger factorial-grid model on a small count. |

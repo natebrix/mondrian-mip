@@ -50,7 +50,8 @@ All experiments below use zero knowledge of $k = 24$ or the known solution, exce
 | 1-parameter L-peeling (non-spanning) | `lpeel.cpp` | Same, forbidding spanning `R` on step 0, $k \in [24, 44]$ | 781,385 words; 585,499 roots (34,153 zero-dup over $\mathbb{R}$) in 6.7 s | 0 | 0 |
 | Weighted macro-barrier (small graphs) | `harvest_macro.cpp --mode small` | $K_4$ ($M=5$), $W_4$ ($M=7$), Prism ($M=8$), $k \in [20, 34]$ | 43,484 barrier solves in 0.036 s | 150 distinct-unit-width rational macros | — |
 | Weighted macro-barrier (general Tutte) | `harvest_macro.cpp --mode general` | Blind Tutte $M \in [10, 18]$, $d_{\text{core}} \le 2$, $k \in [24, 36]$, $r \le 14$ | 12,009 topologies; 5,215,994 solves in 8.4 s (~623k/s) | 6 distinct-unit-width rational macros | — |
-| Generalized corner-cancellation MILP | `solve_hole_mip.py` | Dual-orientation 5-nonzero MILP (`dx=11, dy=5`) on harvested holes + arm peels | 4 general holes (8 MILPs, 8.4 s); 20 peeled small holes (40 MILPs, 23.4 s) | — | 0 |
+| Rational-weight macro-barrier ($M \le 9$) | `harvest_rat_weights.cpp` | All 49 bipolar orientations of $K_4, W_4, \text{Prism}, W_5, \text{Prism}+\text{diag}$, $q \in [1, 4]$, $k \in [24, 26]$ | 31,684,104 solves in 28.5 s (~1.11M/s) | 9,608 rational macros (`LCM <= 500`) | — |
+| Generalized corner-cancellation MILP | `solve_hole_mip.py` | Dual-orientation 5-nonzero MILP (`dx=11, dy=5`) on integer & rational-weight peeled holes | 4 general + 20 small integer holes; 300 cleanest rational peeled holes (`norm_lcm` 6–102, 600 MILPs in 185.7 s on 4 cores) | — | 0 |
 
 Reference timings above were measured on 4 Intel Xeon (AVX2) cores with GCC 13 (`-O3 -std=c++17 -fopenmp`) and Python 3.12 / SciPy 1.18.1.
 
@@ -58,9 +59,9 @@ Reference timings above were measured on 4 Intel Xeon (AVX2) cores with GCC 13 (
 
 1. **Flat rationality landscape under local topology moves.** In `barrier_probe.py`, perturbing even a single edge of the rational 24-tile seam graph shifts all 12 interior coordinates through $H(x^*)^{-1}$, collapsing 184 of 189 neighbors to zero rational coordinates (best simultaneous approximation error $\ge 1.15 \times 10^{-8}$ at denominator $\le 10^4$, matching Dirichlet's random-irrational floor). Local metaheuristics minimizing `distance(x*, Q)` over unweighted 3-connected graphs therefore lack a smooth funnel.
 2. **Low zero-forcing dimension alone does not yield rational roots.** Even when restricting to 3-connected planar topologies with greedy zero-forcing dimension $d_{\text{core}} \le 2$ (`barrier_sweep.cpp`) or 1-parameter non-spanning L-peeling words (`lpeel.cpp`), generic topologies have high enough algebraic degree that none of 89,478 unweighted barrier solves or 585,499 non-spanning 1D roots landed on rationals. Allowing a spanning `R` move decouples the two arms into linear equations (producing 33,658 exact rationals), but decoupled rectangular arms always force leaf width collisions.
-3. **Weighted macro-topologies break the irrationality wall, and reveal why integer band weights are too rigid.** Solving $E_c(x)$ with integer room weights $c_e \ge 1$ on small 3-connected macro-topologies ($K_4$, $W_4$, triangular prism, and $M \in [10, 18]$) harvests exact rational partial floorplans at high speed (`150` in 36 ms for $M \le 8$; `6` from 5.2M solves for $M \in [10, 18]$). Fixing unit rooms ($c_e = 1$) leaves a connected rational rectilinear hole of integer area $r = \sum_{e \in H} c_e$, which `solve_hole_mip.py` attacks with a generalized 5-nonzero signed-corner cancellation MILP (supporting arbitrary rectilinear holes, both orientations, internal-step Farey grid anchoring, and optional alternating arm peeling).
-   - However, requiring **each individual room** $e \in H$ of a multi-room hole to have an *integer* area $c_e \in \mathbb{Z}$ excludes almost all valid non-guillotine completions, because tiles inside the hole cross the internal seams separating those rooms. Only the **total** hole area $\sum_{e \in H} c_e = r$ must be integral.
-   - Allowing the individual room areas inside $H$ to be **free rational weights** summing to $r$ removes interior balance equations on hole-boundary seams, turning a rigid nonlinear macro-system into a 1D or 2D exact-rational family. This explains from first principles why parameterized multi-band skeletons (such as the 2-parameter family in [frame.py](../frame.py)) stay rational without nonlinear root-finding.
+3. **Weighted and rational-weight macro-topologies break the irrationality wall, but fixing an outer skeleton still hits Diophantine rigidity.** Solving $E_c(x)$ with integer room weights $c_e \ge 1$ on small 3-connected macro-topologies ($K_4$, $W_4$, triangular prism, and $M \in [10, 18]$) harvests exact rational partial floorplans at high speed (`150` in 36 ms for $M \le 8$; `6` from 5.2M solves for $M \in [10, 18]$).
+   - Relaxing individual hole-room areas from integers to **rational weights** $c_e = w_e / q$ summing to an integer hole area $r$ (`harvest_rat_weights.cpp`) dramatically expands the rational yield: across all 49 verified bipolar orientations of $M \le 9$ graphs with $q \le 4$ and $k \in [24, 26]$, 31.68 million barrier solves harvest **9,608** exact rational macro-floorplans (`LCM <= 500`), peeling into **33,375** unique rectilinear holes modulo reflection.
+   - Nevertheless, running 600 dual-orientation signed-corner cancellation MILPs (`solve_hole_mip.py`) across the 300 cleanest holes (`norm_lcm` 6–102, 3,400–12,200 valid Farey placements each) produced 0 completions. Committing to a rigid outer macro-skeleton first fixes boundary coordinates tightly enough that matching an $r$-tile distinct-width interior tiling remains rare—whereas ranking discrete tile areas directly by divisor richness $\tau(A)$ and solving the balanced seam-configuration MILP globally ([blind_search.py](../blind_search.py)) blindly recovers the 24-piece solution without prior parameter tuning.
 
 ## 5. Reproduce
 
@@ -76,6 +77,7 @@ Compile and run the C++17 OpenMP sweeps (from this directory):
 g++ -O3 -std=c++17 -fopenmp barrier_sweep.cpp -o barrier_sweep
 g++ -O3 -std=c++17 -fopenmp lpeel.cpp -o lpeel
 g++ -O3 -std=c++17 -fopenmp harvest_macro.cpp -o harvest_macro
+g++ -O3 -std=c++17 -fopenmp harvest_rat_weights.cpp -o harvest_rat_weights
 
 ./barrier_sweep --threads 4 --trials 150000
 ./lpeel --threads 4 --trials 300000
@@ -90,6 +92,10 @@ Harvest rational weighted macro-floorplans and solve their connected holes with 
 
 ./harvest_macro --mode small --threads 4 --min-k 24 --max-k 34 \
   | python3 solve_hole_mip.py --peel --min-r 8 --max-r 13 --limit 25
+
+./harvest_rat_weights --q-max 4 --min-k 24 --max-k 26 --max-lcm 500 --threads 4 \
+  | python3 solve_hole_mip.py --peel --two-arms --min-r 8 --max-r 13 \
+      --max-raw-lcm 300 --max-norm-lcm 200 --seconds 0.8 --workers 4 --limit 300
 ```
 
 ## Scope and trust boundary
