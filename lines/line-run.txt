@@ -1,0 +1,13 @@
+k boards enough-labels valuation-support both-line-families fixed-point surviving
+2 1 0 0 0 0 0
+3 1 0 0 0 0 0
+4 2 0 0 0 0 0
+5 3 0 0 0 0 0
+6 15 0 0 0 0 0
+7 60 4 0 0 0 0
+8 154 11 0 0 0 0
+9 597 149 22 0 0 0
+10 1322 456 70 18 0 0
+11 3024 1568 315 129 0 0
+12 6648 3370 753 413 19 0
+No width-distinct rational tiling with 2 through 12 pieces.

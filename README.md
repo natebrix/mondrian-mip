@@ -1,10 +1,19 @@
 # Finding a perfect Mondrian partition with mixed-integer programming
 
-The search finds **24 nonsquare rectangles** of area **8,870,400** on a **16,128 × 13,200** board. It starts at two pieces and generates candidate tile dimensions and positions without reading a solution or taking the board size as input.
+**The minimum is 24 pieces** when both rectangular board dimensions are free. The repository contains an integer-checked construction and a computer-assisted verification that every smaller count is impossible.
 
-The resulting [coordinates](examples/solution.csv) reproduce [Freeman Slaughter's rectangular realization](https://github.com/FreemanSlaughter/perfect-mondrian-rectangle) of the [platers 24-piece pattern](https://github.com/platers/mondrian-problem). The known example informed the search bounds. The **global minimum of 24** relies on the [upstream computer-assisted exclusion through 23](https://github.com/platers/mondrian-problem/blob/9d2c7c69972b861fa1f1e8fc67d01ccae348d052/perfect/search/Minimum.md). This repository establishes feasibility independently and searches a restricted family for smaller examples. It does not rerun the global exclusion.
+| Question | Method | Result |
+|---|---|---|
+| Can a MILP find the layout? | [Balanced seam configurations and exact packing](docs/model.md#1-practical-search-by-projection) | [24 tiles](examples/solution.csv) on a 16,128 × 13,200 board |
+| How far can a conventional MILP get on the lower bound? | [Primitive boards, line patterns and strip thickness](lines/) | 2–13 excluded using integer preprocessing and 165 residual MILPs, with [exact cross-checks](certificate/residual.md) |
+| Can all smaller counts be excluded? | [Seam graphs and modular arithmetic](proof/) | 2–23 excluded across 5,598,751 graphs and 132,374,065 boundary choices |
+| What about the original coordinate MILP? | [Symmetry, boundary sums and residue cuts](strengthening/) | Strengthened and tested on 24. The unrestricted solve at 23 remains open in this implementation. |
 
-## Run it
+The constructive MILP finds 24 nonsquare rectangles of area 8,870,400. It generates candidates without reading a layout or taking the board size as input. The known example informed its search bounds. The [coordinates](examples/solution.csv) reproduce [Freeman Slaughter's rectangular realization](https://github.com/FreemanSlaughter/perfect-mondrian-rectangle) of the [platers pattern](https://github.com/platers/mondrian-problem).
+
+The lower-bound calculation uses no geometry from that example. It reproduces the [published exclusion through 23](https://github.com/platers/mondrian-problem/blob/9d2c7c69972b861fa1f1e8fc67d01ccae348d052/perfect/search/Minimum.md) with a separate implementation of the same mathematical strategy. We formulate an integer program for each graph and eliminate every possible choice of the boundary edge using exact modular tests. This step relies on plantri and custom code. The full range has no standalone MILP proof certificate here. See [the proof, input hashes and replay instructions](proof/) and [the recorded results](proof/results.txt).
+
+## Reproduce the construction
 
 Use Python 3.10 or later in a virtual environment. SciPy includes the HiGHS solver. No commercial license is needed.
 
@@ -18,7 +27,7 @@ The first command after installation searches counts 2 through 24. The second ve
 
 For an interactive view, run `python explore.py` and open [the local solver](http://127.0.0.1:3000). Select a seam or click a tile to inspect its height equation. The controls run the solver again with different piece counts or a smaller seam bound. The diagram always shows the stored benchmark, so it remains available even if a new run finds nothing.
 
-## The idea
+## How the constructive MILP works
 
 A tile's horizontal interval determines its height once the area is fixed. At a vertical cut, **the heights of the tiles ending there must add up to the heights of the tiles starting there**. Tiles crossing the cut contribute equally on both sides and cancel.
 
@@ -33,7 +42,7 @@ At horizontal coordinate 6,888, tile 8 ends and tiles 9, 11 and 13 start. Their 
 
 See the [model and search space](docs/model.md) for the equations, completeness limits and alternative approaches.
 
-## Reproduced results
+## Constructive search results
 
 The [reference run](examples/run.json) with Python 3.12, SciPy 1.17.0 and NumPy 2.3.5 took about 13 seconds on the test machine. Timing varies by system.
 
@@ -60,6 +69,16 @@ The exact traversal shares the candidate generator and packing check with the MI
 | `python frame.py --csv frame.csv` | Try a different MIP that completes a partially tiled board by signed corner cancellation. |
 | `python complete.py 23` | Build the all-board model for the first feasible count and report its size. |
 | `python complete.py 5 --universal --seconds 10` | Try the larger factorial-grid model on a small count. |
+
+Additional experiments use the same Python environment.
+
+```sh
+python strengthening/strong.py 23 --residue
+python strengthening/validate_digits.py --residue
+python -I certificate/line_certificate.py certificate/ten.json
+```
+
+The first command builds the strengthened all-board model. The second checks its constraints on the known layout. The last replays a separate set of [Boolean proofs through ten pieces](certificate/) using only the Python standard library.
 
 The second constructive approach also returns all 24 coordinates. The all-board model was validated on the published solution. Solving it at 23 remains a computational challenge. A time limit gives no lower bound.
 

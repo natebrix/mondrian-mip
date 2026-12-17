@@ -1,0 +1,16 @@
+Short-grid widths 713,702 before orientation, 356,851 after
+Universal tile area 281,000,181,944,401,920,000 = 22!/4
+Universal width denominator 25,545,471,085,854,720,000 = 21!/2
+Width branches 57,600, 57,576 with at least 23 options
+Area caps 16
+Mean widths per branch 8,872.42
+Maximum 15,929 at W = 82,771,476,480 and cap 281,000,181,944,401,920,000
+Area exponents by p and primitive board-width exponent, starting at 0
+2 [17, 16, 17, 17, 14, 15, 16, 16, 15, 16, 16, 14, 15, 16, 17, 17, 16, 17]
+3 [9, 9, 8, 8, 9, 9, 8, 8, 9, 9]
+5 [4, 4, 4, 4, 4]
+7 [3, 3, 3, 3]
+11 [1, 2]
+13 [1, 1]
+17 [1, 1]
+19 [1, 1]

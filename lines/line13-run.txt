@@ -1,0 +1,3 @@
+k boards mod11-and-profile masks both-line-families fixed-point surviving
+13 33048 2193 2193 1347 146 0
+No 13-piece width-distinct rational tiling, given the 2 through 12 exclusion.

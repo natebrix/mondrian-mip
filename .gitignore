@@ -4,3 +4,10 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 .DS_Store
+/proof/plantri
+/proof/plantri58/
+/proof/plantri58.tar.gz
+/proof/scan
+/proof/witness.txt
+/proof/graphs/
+/lines/line_bound

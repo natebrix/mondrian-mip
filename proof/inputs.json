@@ -1,0 +1,78 @@
+{
+  "5": {
+    "graphs": 1,
+    "sha256": "b0d1b37d2e170a5fea2f2d668e9316ee70300883c7a1d425bf74b24d130c583d"
+  },
+  "6": {
+    "graphs": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "7": {
+    "graphs": 1,
+    "sha256": "e315edfb408eb1101965c1bb442bed1b72e755b9e194ff83c03665db44434388"
+  },
+  "8": {
+    "graphs": 1,
+    "sha256": "acd58e7881a665953eb5ab490c53e63e9f841fde1c93678e4368ef1afb2b4176"
+  },
+  "9": {
+    "graphs": 2,
+    "sha256": "d221342ee484e18bbc2990943221600634ac3654b2c4ad4de469fdda7101cec0"
+  },
+  "10": {
+    "graphs": 2,
+    "sha256": "78068800ff4b1d5bf3f11b071ee2893dedccda7ddef64687b6c5f5269d489e95"
+  },
+  "11": {
+    "graphs": 10,
+    "sha256": "5977d995c35e7bfbe9328b67777f33b90a6133cbc218142d0f34f954e0d78e0f"
+  },
+  "12": {
+    "graphs": 11,
+    "sha256": "4230ba68fe5e2c2106f5bed1cb0b0c5f69007d8f11cde344d0044170273c02d7"
+  },
+  "13": {
+    "graphs": 50,
+    "sha256": "cd2134f9de2d01801786bce488f20eb97fa4a1ee9989d6c6e639149d016813b9"
+  },
+  "14": {
+    "graphs": 79,
+    "sha256": "16956eee881a0dfc4fae094de3ebbe4d113ef1a4bba48c40a1824081fbb59411"
+  },
+  "15": {
+    "graphs": 372,
+    "sha256": "d74c42a4a132317d13e434c63b10310aa30542170b3fbd7e65b5543c5b3461d7"
+  },
+  "16": {
+    "graphs": 671,
+    "sha256": "d0f89816911c929e964d5cd1233e5f70b8e26ef8ac561756e436f159e20de7c9"
+  },
+  "17": {
+    "graphs": 3417,
+    "sha256": "3ddfb28ca8b3ddf4a23b665f229b8d603bdddcfef59cbda37f273f139e01616e"
+  },
+  "18": {
+    "graphs": 6692,
+    "sha256": "37190ad520a97c886fd29ffdbb4a3951a8069af3b8c513c41e8e6952e4685aa0"
+  },
+  "19": {
+    "graphs": 34667,
+    "sha256": "9f789631ccd191320539619f6c905a659455b1a1fd429a6c081f20e1e55df0a2"
+  },
+  "20": {
+    "graphs": 72405,
+    "sha256": "2328ddeaff47b1cfed026e47e7d1bfa7f5e70ee9dfd24a94433e8b0ee7ea447d"
+  },
+  "21": {
+    "graphs": 377049,
+    "sha256": "2bca1742c1689ba7b9e743ae40a38e1f103e19baf30413b8426d870e59fa092e"
+  },
+  "22": {
+    "graphs": 822788,
+    "sha256": "750b3540dae31069cfad9ebac34cea26f14fc47d166de8a257a22d078e20a0dd"
+  },
+  "23": {
+    "graphs": 4280533,
+    "sha256": "246bb4f208e1b61a39aa459d028ae9d613e2b76d7e9e319e4ab5c14687963d1e"
+  }
+}
