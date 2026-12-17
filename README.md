@@ -8,6 +8,7 @@
 | How far does the line MILP get with exact preprocessing? | [Primitive boards, line patterns and strip thickness](lines/) | 2–18 excluded across all rational boards. [Network flow at 18](lines/18/flow.md), [boundary checks at 14–17](lines/boundary/) and [Boolean proofs at 12–13](certificate/residual.md) |
 | Can all smaller counts be excluded? | [Seam graphs and modular arithmetic](proof/) | 2–23 excluded across 5,598,751 graphs and 132,374,065 boundary choices |
 | What about the original coordinate MILP? | [Symmetry, boundary sums and residue cuts](strengthening/) | Strengthened and tested on 24. The unrestricted solve at 23 remains open in this implementation. |
+| Can convex barrier topology search discover layouts blindly? | [Log-barrier topology sweeps and weighted macro harvesting](barrier/) | Real distinct-width solution at $k=9$; flat unweighted rationality landscape; weighted macros harvest rational holes |
 
 The constructive MILP finds 24 nonsquare rectangles of area 8,870,400. It generates candidates without reading a layout or taking the board size as input. The known example informed its search bounds. The [coordinates](examples/solution.csv) reproduce [Freeman Slaughter's rectangular realization](https://github.com/FreemanSlaughter/perfect-mondrian-rectangle) of the [platers pattern](https://github.com/platers/mondrian-problem).
 
@@ -91,9 +92,10 @@ Additional experiments use the same Python environment.
 python strengthening/strong.py 23 --signed
 python strengthening/validate_digits.py --residue
 python -I certificate/line_certificate.py certificate/ten.json
+python -I barrier/barrier_probe.py
 ```
 
-The first command builds the strengthened all-board model. The second checks its constraints on the known layout. The last replays a separate set of [Boolean proofs through ten pieces](certificate/) using only the Python standard library.
+The first command builds the strengthened all-board model. The second checks its constraints on the known layout. The third replays a separate set of [Boolean proofs through ten pieces](certificate/) using only the Python standard library. The last runs the [convex log-barrier probe](barrier/), checking the $k=9$ real dissection and the 24-tile rationality landscape.
 
 The second constructive approach also returns all 24 coordinates. The all-board model was validated on the published solution. Solving it at 23 remains a computational challenge. A time limit gives no lower bound.
 

@@ -39,3 +39,6 @@ __pycache__/
 /lines/18/small
 /lines/18/large
 /lines/19/systems19.jsonl
+/barrier/barrier_sweep
+/barrier/lpeel
+/barrier/harvest_macro
