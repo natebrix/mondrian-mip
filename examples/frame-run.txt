@@ -1,0 +1,25 @@
+k=2  no solution among 0 generated frames
+k=3  no solution among 0 generated frames
+k=4  no solution among 0 generated frames
+k=5  no solution among 0 generated frames
+k=6  no solution among 0 generated frames
+k=7  no solution among 0 generated frames
+k=8  no solution among 0 generated frames
+k=9  no solution among 0 generated frames
+k=10  no solution among 1 generated frames
+k=11  no solution among 0 generated frames
+k=12  no solution among 0 generated frames
+k=13  no solution among 0 generated frames
+k=14  no solution among 1 generated frames
+k=15  no solution among 4 generated frames
+k=16  no solution among 4 generated frames
+k=17  no solution among 6 generated frames
+k=18  no solution among 10 generated frames
+k=19  no solution among 19 generated frames
+k=20  no solution among 16 generated frames
+k=21  no solution among 24 generated frames
+k=22  no solution among 28 generated frames
+k=23  no solution among 29 generated frames
+Frame 165  (k,d,A,p)=(24, 3, 12, 7)  columns=6985
+Fixed 13  selected 11
+Verified 16128 x 13200  count=24  tile area=8870400
